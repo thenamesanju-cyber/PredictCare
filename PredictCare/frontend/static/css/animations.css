@@ -1,0 +1,827 @@
+/* ==========================================================
+   PredictCare  —  animations.css
+   Smooth, professional, lightweight animations
+   Respects prefers-reduced-motion accessibility preference
+   ========================================================== */
+
+/* ─── 1. REDUCE-MOTION GATE ─────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ─── 2. PAGE LOAD OVERLAY ─────────────────────────────── */
+#pc-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: linear-gradient(135deg, #064e3b, #10b981);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#pc-loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#pc-loader .loader-logo {
+    font-size: 3rem;
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: 2px;
+    animation: loaderPulse 1s ease-in-out infinite alternate;
+}
+
+#pc-loader .loader-logo i {
+    display: inline-block;
+    animation: heartbeat 1s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.25);
+    }
+}
+
+@keyframes loaderPulse {
+    from {
+        opacity: 0.7;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.loader-dots {
+    display: flex;
+    gap: 8px;
+}
+
+.loader-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+.loader-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.loader-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes dotBounce {
+
+    0%,
+    80%,
+    100% {
+        transform: scale(0.7);
+        opacity: 0.5;
+    }
+
+    40% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+}
+
+/* ─── 3. NAVBAR ANIMATION ──────────────────────────────── */
+.navbar {
+    animation: slideDown 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Nav link underline sweep */
+.nav-link {
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background: #ffd700;
+    transition: width 0.3s ease, left 0.3s ease;
+    border-radius: 2px;
+}
+
+.nav-link:hover::after {
+    width: 80%;
+    left: 10%;
+}
+
+/* Navbar brand heartbeat on hover */
+.navbar-brand:hover i {
+    animation: heartbeat 0.6s ease-in-out infinite;
+    display: inline-block;
+}
+
+/* ─── 4. PAGE CONTENT ENTRANCE ─────────────────────────── */
+.fade-in {
+    animation: fadeInUp 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Staggered card entrance */
+.stagger-item {
+    opacity: 0;
+}
+
+.stagger-item.animated {
+    animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* ─── 5. SCROLL REVEAL (used alongside AOS or manually) ── */
+[data-scroll] {
+    opacity: 0;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+[data-scroll="fade-up"] {
+    transform: translateY(40px);
+}
+
+[data-scroll="fade-left"] {
+    transform: translateX(50px);
+}
+
+[data-scroll="fade-right"] {
+    transform: translateX(-50px);
+}
+
+[data-scroll="zoom-in"] {
+    transform: scale(0.85);
+}
+
+[data-scroll].in-view {
+    opacity: 1;
+    transform: none;
+}
+
+/* ─── 6. CARD HOVER LIFT ───────────────────────────────── */
+.card,
+.glass-container {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.35s ease !important;
+    will-change: transform;
+}
+
+.card:hover,
+.glass-container:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 20px 45px rgba(16, 185, 129, 0.15) !important;
+}
+
+/* Hospital / prediction cards — horizontal lift */
+.hospital-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease !important;
+}
+
+.hospital-card:hover {
+    transform: translateX(6px) !important;
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.2) !important;
+}
+
+/* ─── 7. BUTTON EFFECTS ─────────────────────────────────── */
+
+/* Base transition for all buttons */
+.btn {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.25s ease,
+        background 0.3s ease !important;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.02);
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.96) !important;
+}
+
+/* Ripple */
+.btn .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    transform: scale(0);
+    animation: rippleAnim 0.55s linear;
+    pointer-events: none;
+}
+
+@keyframes rippleAnim {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+/* Disabled pulse */
+.btn:disabled {
+    animation: disabledPulse 1.5s ease-in-out infinite;
+    cursor: not-allowed;
+}
+
+@keyframes disabledPulse {
+
+    0%,
+    100% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
+/* ─── 8. FORM ANIMATIONS ───────────────────────────────── */
+
+/* Floating label wrapper */
+.floating-label {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.floating-label input,
+.floating-label textarea {
+    padding-top: 1.4rem;
+    padding-bottom: 0.4rem;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.floating-label label {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+    font-size: 0.95rem;
+    color: #6c757d;
+    pointer-events: none;
+    transition: top 0.25s ease, font-size 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    margin: 0;
+}
+
+.floating-label input:focus~label,
+.floating-label input:not(:placeholder-shown)~label,
+.floating-label textarea:focus~label,
+.floating-label textarea:not(:placeholder-shown)~label {
+    top: 10px;
+    font-size: 0.72rem;
+    color: var(--primary);
+    transform: translateY(0);
+}
+
+.floating-label input:focus,
+.floating-label textarea:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
+}
+
+/* Input focus glow for all forms */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12) !important;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Validation shakes */
+.shake {
+    animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake {
+
+    10%,
+    90% {
+        transform: translateX(-2px);
+    }
+
+    20%,
+    80% {
+        transform: translateX(4px);
+    }
+
+    30%,
+    50%,
+    70% {
+        transform: translateX(-6px);
+    }
+
+    40%,
+    60% {
+        transform: translateX(6px);
+    }
+}
+
+/* Success check animation */
+.form-success-icon {
+    display: inline-block;
+    animation: successPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes successPop {
+    from {
+        transform: scale(0) rotate(-45deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+/* ─── 9. SYMPTOM CHECKBOX ANIMATION ─────────────────────── */
+.symptom-box {
+    transition: border-color 0.25s ease, background 0.25s ease,
+        transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.25s ease !important;
+}
+
+.symptom-box:hover {
+    border-color: var(--primary) !important;
+    background: #f0fdf4 !important;
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12);
+}
+
+.symptom-box input[type="checkbox"]:checked+span {
+    color: var(--primary) !important;
+    font-weight: 700;
+}
+
+.symptom-box:has(input:checked) {
+    border-color: var(--primary) !important;
+    background: #d1fae5 !important;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+}
+
+/* ─── 10. ML PREDICTION LOADING OVERLAY ─────────────────── */
+#predict-loader {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 8888;
+    background: rgba(6, 78, 59, 0.75);
+    backdrop-filter: blur(6px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+}
+
+#predict-loader.active {
+    display: flex;
+    animation: fadeInBg 0.3s ease both;
+}
+
+@keyframes fadeInBg {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.predict-spinner {
+    width: 72px;
+    height: 72px;
+    border: 5px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.predict-progress-wrap {
+    width: 260px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.predict-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #34d399, #10b981);
+    border-radius: 20px;
+    animation: progressFill 2.5s ease-in-out forwards;
+}
+
+@keyframes progressFill {
+    0% {
+        width: 0%;
+    }
+
+    30% {
+        width: 40%;
+    }
+
+    60% {
+        width: 70%;
+    }
+
+    90% {
+        width: 90%;
+    }
+
+    100% {
+        width: 95%;
+    }
+}
+
+.predict-status {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.typing-dots {
+    display: inline-flex;
+    gap: 4px;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+
+.typing-dots span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: typingDot 1s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typingDot {
+
+    0%,
+    80%,
+    100% {
+        transform: scale(0.6);
+        opacity: 0.4;
+    }
+
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ─── 11. RESULT PAGE ANIMATIONS ──────────────────────────── */
+.result-badge-anim {
+    animation: fadeInUp 0.6s ease both;
+}
+
+.result-badge-anim:nth-child(n) {
+    animation-delay: calc(var(--i, 0) * 0.07s);
+}
+
+/* Confidence progress bar fill-in */
+.progress-bar-animated-custom {
+    animation: progressBarFill 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both;
+    transform-origin: left;
+}
+
+@keyframes progressBarFill {
+    from {
+        width: 0% !important;
+    }
+}
+
+/* Icon box spin-in */
+.icon-box {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.icon-box:hover {
+    transform: scale(1.15) rotate(5deg);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.25) !important;
+}
+
+/* ─── 12. CHATBOT ANIMATIONS ───────────────────────────────── */
+.chatbot {
+    transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.chatbot-toggler {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.3s ease !important;
+}
+
+.chatbot-toggler:hover {
+    transform: scale(1.1) !important;
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.5) !important;
+}
+
+body.show-chatbot .chatbot-toggler {
+    transform: rotate(90deg) scale(1.05) !important;
+}
+
+/* Message bubble pop-in */
+.chat {
+    animation: bubblePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes bubblePop {
+    from {
+        transform: scale(0.7) translateY(10px);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Typing indicator (used in chatbot "Thinking...") */
+.thinking-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.thinking-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #888;
+    animation: typingDot 1s infinite ease-in-out;
+}
+
+.thinking-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.thinking-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+/* ─── 13. STAR RATING ANIMATION ────────────────────────── */
+.star-rating label {
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
+}
+
+.star-rating label:hover {
+    transform: scale(1.35) rotate(-5deg) !important;
+}
+
+/* ─── 14. ALERT ANIMATION ──────────────────────────────── */
+.alert {
+    animation: alertSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes alertSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ─── 15. GRADIENT BACKGROUND ANIMATION ────────────────── */
+body {
+    background-size: 400% 400%;
+    animation: gradientShift 15s ease infinite;
+}
+
+@keyframes gradientShift {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* ─── 16. ADMIN / TABLE ROW ANIMATIONS ───────────────────── */
+tbody tr {
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+tbody tr:hover {
+    background: rgba(16, 185, 129, 0.06) !important;
+    transform: translateX(4px);
+}
+
+/* ─── 17. BADGE / PILL ANIMATIONS ───────────────────────── */
+.badge {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.badge:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+/* ─── 18. PROFILE AVATAR PULSE ───────────────────────────── */
+.rounded-circle.bg-success {
+    animation: avatarPulse 3s ease-in-out infinite;
+}
+
+@keyframes avatarPulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.3);
+    }
+
+    50% {
+        box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+    }
+}
+
+/* ─── 19. SCROLL-TO-TOP BUTTON ─────────────────────────── */
+#scroll-top-btn {
+    position: fixed;
+    bottom: 100px;
+    right: 35px;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    z-index: 900;
+    opacity: 0;
+    transform: translateY(20px) scale(0.8);
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.3s ease;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    pointer-events: none;
+}
+
+#scroll-top-btn.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+#scroll-top-btn:hover {
+    transform: translateY(-3px) scale(1.1);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.5);
+}
+
+/* ─── 20. FEATURED ICON ANIMATED ──────────────────────── */
+.feature-icon-anim {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+}
+
+.card:hover .feature-icon-anim,
+.glass-container:hover .feature-icon-anim {
+    transform: scale(1.25) rotate(8deg);
+    color: var(--primary);
+}
+
+/* ─── 21. STATS / ANALYTICS NUMBER COUNT-UP ─────────────── */
+.count-up {
+    display: inline-block;
+    animation: countPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes countPop {
+    from {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ─── 22. MOBILE MEDIA QUERY OVERRIDE ───────────────────── */
+@media (max-width: 490px) {
+    #scroll-top-btn {
+        right: 20px;
+        bottom: 90px;
+    }
+}
+
+/* ─── 23. FLOATING LABEL — ROUNDED PILL COMPATIBLE ─────── */
+/* When the input has Bootstrap's rounded-pill, compensate  */
+.floating-label input.rounded-pill~label,
+.floating-label input[class*="rounded-pill"]~label {
+    left: 22px;
+    /* match the extra pill padding-left */
+}
+
+/* Adjust the "active / filled" label for pill inputs */
+.floating-label input.rounded-pill:focus~label,
+.floating-label input.rounded-pill:not(:placeholder-shown)~label {
+    left: 22px;
+    top: 8px;
+}
+
+/* ─── 24. SCROLL-DELAY SUPPORT VIA CSS CUSTOM PROPERTY ─── */
+/* Usage: style="--scroll-delay: 0.15s" on a [data-scroll] element */
+[data-scroll] {
+    transition-delay: var(--scroll-delay, 0s);
+}
+
+/* ─── 25. SMOOTH FOCUS RING (accessibility) ─────────────── */
+:focus-visible {
+    outline: 3px solid rgba(16, 185, 129, 0.5);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+/* ─── 26. PAGE TRANSITION SMOOTHING ────────────────────── */
+/* Ensures all link navigations feel smoother              */
+html {
+    scroll-behavior: smooth;
+}
+
+/* ─── 27. NAVBAR COMPACT ON SCROLL ─────────────────────── */
+/* JS in animations.js adds .scrolled class on window scroll */
+.navbar.scrolled {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.18) !important;
+    transition: padding 0.3s ease, box-shadow 0.3s ease;
+}

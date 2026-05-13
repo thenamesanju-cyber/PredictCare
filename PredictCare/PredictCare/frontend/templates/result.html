@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 text-center fade-in">
+        <div class="glass-container border-0 mb-5">
+            <div class="card-header bg-transparent pt-5 pb-0 border-0">
+                <div class="icon-box mx-auto bg-white mb-3 shadow">
+                    <i class="fa-solid fa-file-medical-alt text-success fs-3"></i>
+                </div>
+                <h2 class="fw-bold mb-0 text-dark">Diagnosis Results</h2>
+            </div>
+            <div class="card-body p-4 p-md-5">
+
+                <h6 class="text-muted text-uppercase mb-3 fw-bold"><i
+                        class="fa-solid fa-magnifying-glass me-2"></i>Symptoms Detected:</h6>
+                <div class="mb-5 d-flex justify-content-center flex-wrap gap-2">
+                    {% for sym in symptoms %}
+                    <span class="badge rounded-pill bg-light text-secondary border px-3 py-2 fs-6 shadow-sm">
+                        {{ sym.replace('_', ' ').title() }}
+                    </span>
+                    {% endfor %}
+                </div>
+
+                <div class="row align-items-stretch">
+                    <div class="col-md-5 mb-4 mb-md-0">
+                        <div
+                            class="p-4 bg-white rounded-4 shadow-sm h-100 d-flex flex-column justify-content-center border-bottom border-4 border-danger">
+                            <h5 class="text-muted mb-2">Predicted Condition</h5>
+                            <h1 class="result-h1 display-4 mb-2 text-dark fw-bold">{{ disease }}</h1>
+                            <div class="progress mt-3 mx-auto" style="height: 10px; width: 80%; border-radius: 10px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                    style="width: {{ confidence }}%;" aria-valuenow="{{ confidence }}" aria-valuemin="0"
+                                    aria-valuemax="100"></div>
+                            </div>
+                            <small class="text-muted mt-2 fw-bold text-success">{{ confidence }}% Confidence
+                                Score</small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-7">
+                        <div class="text-start h-100 d-flex flex-column justify-content-center">
+                            <!-- AI Perspective -->
+                            <div class="hospital-card bg-light bg-opacity-50 mt-0 border-success mb-3 p-3 rounded-4">
+                                <h6 class="fw-bold text-success mb-2 small text-uppercase tracking-wider"><i
+                                        class="fa-solid fa-microchip me-2"></i>Smart AI Insights</h6>
+                                <p class="mb-0 text-secondary small line-height-1.6">
+                                    Our diagnostic engine analyzed your symptoms ({{ symptoms|join(', ') }}) against
+                                    millions of clinical cases.
+                                    The data suggests a high correlation with <strong>{{ disease }}</strong>. We
+                                    recommend monitoring your vitals closely and following the preventative steps below.
+                                </p>
+                            </div>
+
+                            <!-- Advice Card -->
+                            <div class="hospital-card bg-white mt-0 border-primary">
+                                <h5 class="fw-bold text-primary mb-2"><i class="fa-solid fa-user-nurse me-2"></i>Health
+                                    Advice</h5>
+                                <p class="mb-0 text-secondary">{{ advice }}</p>
+                            </div>
+
+                            <!-- Medicines Card -->
+                            <div class="hospital-card bg-white border-warning">
+                                <h5 class="fw-bold text-warning mb-2"><i class="fa-solid fa-pills me-2"></i>Recommended
+                                    Medicines</h5>
+                                <p class="mb-0 text-secondary">{{ medicines }}</p>
+                                <small class="text-muted mt-1 d-block fst-italic">*Please consult a verified doctor
+                                    before consuming any medication.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hospital Locator -->
+                <div class="mt-5 p-4 rounded-4"
+                    style="background: rgba(78,84,200,0.05); border: 1px dashed var(--primary);">
+                    <h4 class="fw-bold text-dark mb-3">Find Care Near You</h4>
+                    <p class="text-muted mb-4">You need professional advice. Let us help you find the nearest hospitals
+                        and clinics based on your current location.</p>
+                    <a href="https://www.google.com/maps/search/Hospitals+near+me" target="_blank"
+                        class="btn btn-primary btn-lg px-4 rounded-pill shadow">
+                        <i class="fa-solid fa-location-dot me-2"></i> Check Nearby Hospitals
+                    </a>
+                </div>
+
+                <div class="mt-5 border-top pt-4">
+                    <a href="/predict" class="btn btn-outline-dark px-4 py-2 rounded-pill fw-bold"><i
+                            class="fa-solid fa-rotate-left me-2"></i>Predict Again</a>
+                    <a href="/" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold ms-2"><i
+                            class="fa-solid fa-house me-2"></i>Back Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

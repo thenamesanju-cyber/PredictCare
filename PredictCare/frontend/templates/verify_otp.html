@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5" data-scroll="zoom-in">
+        <div class="glass-container border-0 mb-5 fade-in">
+            <div class="card-header bg-transparent pt-4 pb-0 border-0 text-center">
+                <div class="icon-box mx-auto bg-white mb-3 shadow feature-icon-anim">
+                    <i class="fa-solid fa-mobile-screen-button text-success fs-3" aria-hidden="true"></i>
+                </div>
+                <h3 class="fw-bold mb-0 text-dark">Verify OTP</h3>
+                <p class="text-muted mt-2">Check your device for the 6-digit code.</p>
+            </div>
+            <div class="card-body p-4 p-md-5 pt-0">
+                <!-- Simulation notice -->
+                <div class="alert alert-warning text-center small rounded-3 border-0 shadow-sm" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i> SMS Gateway off. Fake OTP
+                    is visible in
+                    terminal logs, or check flash messages.
+                </div>
+
+                <form method="POST" id="otp-form" novalidate>
+                    <div class="text-center mb-4">
+                        <label class="form-label text-muted fw-bold d-block mb-3" for="otp-input">Enter OTP</label>
+                        <input type="text" name="otp" id="otp-input"
+                            class="form-control form-control-lg text-center fw-bold fs-4 rounded-3 mx-auto"
+                            style="letter-spacing: 8px; max-width: 250px;" maxlength="6" required autofocus
+                            autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}"
+                            aria-label="Enter your 6-digit OTP code">
+                        <!-- OTP tick marks -->
+                        <div class="otp-dots d-flex justify-content-center gap-2 mt-3" aria-hidden="true">
+                            <span class="otp-dot"></span><span class="otp-dot"></span><span class="otp-dot"></span>
+                            <span class="otp-dot"></span><span class="otp-dot"></span><span class="otp-dot"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow mt-2"
+                        id="otp-submit-btn">
+                        <i class="fa-solid fa-shield-check me-2" aria-hidden="true"></i>Verify &amp; Login
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* OTP digit indicator dots */
+    .otp-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #dee2e6;
+        transition: background 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .otp-dot.filled {
+        background: var(--primary);
+        transform: scale(1.3);
+    }
+</style>
+
+<script>
+    const otpInput = document.getElementById('otp-input');
+    const otpDots = document.querySelectorAll('.otp-dot');
+    const otpForm = document.getElementById('otp-form');
+    const otpSubmitBtn = document.getElementById('otp-submit-btn');
+
+    // Update animated dots as user types
+    if (otpInput) {
+        otpInput.addEventListener('input', function () {
+            const len = this.value.replace(/\D/g, '').length;
+            otpDots.forEach((dot, i) => {
+                dot.classList.toggle('filled', i < len);
+            });
+        });
+    }
+
+    // Submit button loading state
+    if (otpForm) {
+        otpForm.addEventListener('submit', function () {
+            if (!otpInput.value.trim()) return;
+            otpSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Verifying...';
+            otpSubmitBtn.disabled = true;
+        });
+    }
+</script>
+{% endblock %}

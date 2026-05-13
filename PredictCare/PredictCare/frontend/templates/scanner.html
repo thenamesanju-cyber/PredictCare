@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    :root {
+        --scanner-cyan: #10b981;
+        --scanner-red: #ef4444;
+        --scanner-bg: #064e3b;
+    }
+
+    body {
+        background-color: #052e16;
+        color: #f8fafc;
+    }
+
+    .scanner-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .camera-card {
+        background: #1e293b;
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    #video-container {
+        position: relative;
+        aspect-ratio: 4/3;
+        background: #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #webcam {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+        /* Mirror view */
+    }
+
+    /* Scanning Overlay */
+    .scan-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: none;
+    }
+
+    .scan-frame {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 250px;
+        height: 250px;
+        border: 2px solid var(--scanner-cyan);
+        box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+        border-radius: 20px;
+    }
+
+    .scan-line {
+        position: absolute;
+        width: 100%;
+        height: 2px;
+        background: var(--scanner-cyan);
+        box-shadow: 0 0 15px var(--scanner-cyan);
+        top: 0;
+        animation: scanMove 2s linear infinite;
+    }
+
+    @keyframes scanMove {
+        0% {
+            top: 0;
+            opacity: 0;
+        }
+
+        10% {
+            opacity: 1;
+        }
+
+        90% {
+            opacity: 1;
+        }
+
+        100% {
+            top: 100%;
+            opacity: 0;
+        }
+    }
+
+    .scanner-controls {
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .btn-scan {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border: none;
+        padding: 1rem 3rem;
+        border-radius: 50px;
+        font-weight: 700;
+        color: white;
+        font-size: 1.2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-scan:hover {
+        transform: scale(1.05) translateY(-2px);
+        box-shadow: 0 20px 25px -5px rgba(6, 182, 212, 0.5);
+    }
+
+    .btn-scan:active {
+        transform: scale(0.98);
+    }
+
+    #result-card {
+        display: none;
+        margin-top: 2rem;
+        background: rgba(30, 41, 59, 0.7);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(6, 182, 212, 0.2);
+        border-radius: 20px;
+        padding: 2rem;
+        animation: slideUp 0.5s ease-out;
+    }
+
+    @keyframes slideUp {
+        from {
+            transform: translateY(20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .tablet-tag {
+        background: rgba(6, 182, 212, 0.1);
+        color: var(--scanner-cyan);
+        padding: 0.2rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #94a3b8;
+    }
+
+    .pulse {
+        width: 10px;
+        height: 10px;
+        background: #22c55e;
+        border-radius: 50%;
+        animation: pulseEffect 1.5s infinite;
+    }
+
+    @keyframes pulseEffect {
+        0% {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        100% {
+            transform: scale(2.5);
+            opacity: 0;
+        }
+    }
+</style>
+
+<div class="scanner-wrapper">
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold text-white mb-2">Smart Tablet Scanner</h1>
+        <p class="text-secondary">Position your medicine tablet within the frame to identify and get details.</p>
+    </div>
+
+    <div class="camera-card">
+        <div id="video-container">
+            <video id="webcam" autoplay playsinline></video>
+
+            <!-- Scanning UI -->
+            <div class="scan-overlay" id="overlay">
+                <div class="scan-frame">
+                    <div class="scan-line"></div>
+                </div>
+                <div class="position-absolute bottom-0 start-50 translate-middle-x mb-4">
+                    <span class="badge bg-dark border border-info px-3 py-2 text-info">ANALYZING MOLECULAR
+                        STRUCTURE...</span>
+                </div>
+            </div>
+
+            <!-- Permission Error -->
+            <div id="camera-error" class="text-center p-4 d-none">
+                <i class="fa-solid fa-camera-slash fs-1 text-danger mb-3"></i>
+                <h5>Camera Access Required</h5>
+                <p class="small text-muted">Please enable camera permissions in your browser to use the scanner.</p>
+            </div>
+        </div>
+
+        <div class="scanner-controls">
+            <div class="status-badge">
+                <div class="pulse"></div>
+                LIVE FEED ACTIVE
+            </div>
+
+            <button class="btn-scan" id="capture-btn">
+                <i class="fa-solid fa-expand me-2"></i>SCAN TABLET
+            </button>
+
+            <p class="small text-muted">Awaiting visual input...</p>
+        </div>
+    </div>
+
+    <!-- Result Section -->
+    <div id="result-card">
+        <div class="row align-items-center">
+            <div class="col-md-2 text-center">
+                <div class="bg-primary bg-opacity-10 p-4 rounded-circle mb-3 mb-md-0">
+                    <i class="fa-solid fa-pills fs-1 text-info"></i>
+                </div>
+            </div>
+            <div class="col-md-10">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h3 id="med-name" class="fw-bold mb-0">Paracetamol 500mg</h3>
+                    <span class="tablet-tag">98% Match</span>
+                </div>
+                <p class="text-info mb-3"><i class="fa-solid fa-flask me-2"></i>Generic Name: <span
+                        id="med-generic">Acetaminophen</span></p>
+
+                <hr class="border-secondary opacity-25">
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="small text-secondary text-uppercase fw-bold"><i
+                                class="fa-solid fa-list-check me-1"></i> Purpose</label>
+                        <p id="med-purpose" class="mb-0">Pain relief and fever reduction.</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="small text-secondary text-uppercase fw-bold"><i
+                                class="fa-solid fa-clock me-1"></i> Dosage</label>
+                        <p id="med-dosage" class="mb-0">1-2 tablets every 4-6 hours. Max 8 tablets/day.</p>
+                    </div>
+                </div>
+
+                <div class="mt-2">
+                    <label class="small text-secondary text-uppercase fw-bold"><i
+                            class="fa-solid fa-triangle-exclamation me-1"></i> Side Effects</label>
+                    <p id="med-side-effects" class="small mb-0 text-secondary">Nausea, stomach pain, loss of appetite,
+                        or dark urine. Consult doctor if severe.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex gap-2">
+            <button class="btn btn-outline-info btn-sm rounded-pill px-3" onclick="location.reload()">
+                <i class="fa-solid fa-rotate-right me-1"></i>New Scan
+            </button>
+            <button class="btn btn-info btn-sm rounded-pill px-3 text-white">
+                <i class="fa-solid fa-bookmark me-1"></i>Save Result
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('webcam');
+    const captureBtn = document.getElementById('capture-btn');
+    const overlay = document.getElementById('overlay');
+    const resultCard = document.getElementById('result-card');
+    const errorMsg = document.getElementById('camera-error');
+
+    // Access Camera
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment' }
+            });
+            video.srcObject = stream;
+        } catch (err) {
+            console.error("Camera error:", err);
+            video.classList.add('d-none');
+            errorMsg.classList.remove('d-none');
+        }
+    }
+
+    initCamera();
+
+    // Mock Medicine Database for simulation
+    const medDB = [
+        {
+            name: "Amoxicillin 500mg",
+            generic: "Amoxicillin",
+            purpose: "Antibiotic used to treat bacterial infections.",
+            dosage: "One capsule three times daily for 7-10 days.",
+            sideEffects: "Diarrhea, nausea, skin rash.",
+            match: "94%"
+        },
+        {
+            name: "Ibuprofen 200mg",
+            generic: "Ibuprofen",
+            purpose: "NSAID for pain relief, fever, and inflammation.",
+            dosage: "1 tablet every 4 to 6 hours when symptoms occur.",
+            sideEffects: "Stomach upset, mild heartburn, bloating.",
+            match: "97%"
+        },
+        {
+            name: "Cetirizine 10mg",
+            generic: "Zyrtec",
+            purpose: "Antihistamine for allergy symptoms.",
+            dosage: "One 10 mg tablet once daily.",
+            sideEffects: "Drowsiness, dry mouth, sore throat.",
+            match: "91%"
+        }
+    ];
+
+    captureBtn.addEventListener('click', async () => {
+        // Start Scanning Animation
+        overlay.style.display = 'block';
+        captureBtn.disabled = true;
+        captureBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>REFining IMAGE...';
+
+        try {
+            // In a real high-end app, we would capture a frame from the video here
+            // const canvas = document.createElement('canvas');
+            // canvas.width = video.videoWidth;
+            // canvas.height = video.videoHeight;
+            // canvas.getContext('2d').drawImage(video, 0, 0);
+            // const imageData = canvas.toDataURL('image/jpeg');
+
+            const response = await fetch('/api/analyze-tablet', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: "captured_frame_data" })
+            });
+
+            if (!response.ok) throw new Error("AI analysis failed");
+
+            const result = await response.json();
+
+            // Simulate scanning delay for visual effect
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                captureBtn.innerHTML = '<i class="fa-solid fa-check me-2"></i>IDENTIFIED';
+
+                document.getElementById('med-name').innerText = result.name;
+                document.getElementById('med-generic').innerText = result.active_ingredient;
+                document.getElementById('med-purpose').innerText = result.purpose;
+                document.getElementById('med-dosage').innerText = result.dosage;
+                document.getElementById('med-side-effects').innerHTML = `
+                    <strong>Precautions:</strong> ${result.precautions}<br>
+                    <strong>Side Effects:</strong> ${result.side_effects}
+                `;
+                document.querySelector('.tablet-tag').innerText = result.confidence + '% AI Match';
+
+                resultCard.style.display = 'block';
+                resultCard.scrollIntoView({ behavior: 'smooth' });
+            }, 2500);
+
+        } catch (err) {
+            console.error(err);
+            overlay.style.display = 'none';
+            captureBtn.disabled = false;
+            captureBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-2"></i>SCAN FAILED';
+            alert("AI Scanner encountered an error. Please try again.");
+        }
+    });
+</script>
+{% endblock %}

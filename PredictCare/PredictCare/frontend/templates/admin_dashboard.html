@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-info text-white py-3 border-0">
+                <h5 class="mb-0">Manage ML Model</h5>
+            </div>
+            <div class="card-body bg-white p-4">
+                <p class="text-muted small mb-4">Upload a new dataset (CSV) to retrain the ML model. The dataset must
+                    have 'Disease' and 'Advice' columns, and symptom columns with binary (0/1) values.</p>
+                <form action="/admin/retrain" method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <input class="form-control" type="file" name="dataset" accept=".csv">
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 text-dark fw-bold">Retrain Models</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-secondary text-white py-3 border-0">
+                <h5 class="mb-0">Recent Predictions</h5>
+            </div>
+            <div class="card-body p-0 bg-white">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Time</th>
+                                <th>Symptoms</th>
+                                <th>Predicted Disease</th>
+                                <th class="pe-4 text-end">Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pred in predictions %}
+                            <tr>
+                                <td class="ps-4 text-muted small">{{ pred.timestamp.strftime('%Y-%m-%d %H:%M') if
+                                    pred.timestamp else 'N/A' }}</td>
+                                <td>
+                                    {% for s in pred.symptoms %}
+                                    <span class="badge bg-light text-dark border">{{ s.replace('_', ' ') }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td><strong class="text-primary">{{ pred.predicted_disease }}</strong></td>
+                                <td class="pe-4 text-end">{{ pred.confidence }}%</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No predictions recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

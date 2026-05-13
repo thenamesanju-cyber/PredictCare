@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Three.js Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<div class="row gx-4">
+    <!-- Left: 3D Visualization & Info -->
+    <div class="col-lg-7 mb-4">
+        <div class="glass-container border-0 h-100 p-0 overflow-hidden position-relative d-flex flex-column"
+            style="min-height: 550px;">
+            <div id="pointer-hint"
+                class="position-absolute top-0 start-0 m-3 bg-dark text-white px-3 py-2 rounded-pill small z-1"
+                style="opacity: 0.8; pointer-events: none;">
+                🖱️ Drag to rotate | Scroll to zoom | Hover
+            </div>
+
+            <div class="row m-0 h-100 flex-grow-1">
+                <!-- 3D Canvas -->
+                <div class="col-md-7 p-0" style="min-height: 400px; display: flex;">
+                    <div id="canvas-container" class="w-100 h-100 cursor-grab" style="min-height: 550px;"></div>
+                </div>
+                <!-- Dynamic Raycast Info Panel -->
+                <div
+                    class="col-md-5 p-4 bg-white bg-opacity-75 border-start border-light d-flex flex-column justify-content-center">
+                    <h3 id="part-title" class="fw-bold text-success border-bottom border-success pb-2 mb-3">Human
+                        Anatomy</h3>
+                    <p id="placeholder" class="text-muted small fst-italic">Hover your mouse over a specific internal
+                        body part on the 3D model to reveal educational medical insights.</p>
+
+                    <div id="data-container" style="display: none; animation: fadeIn 0.4s ease-in-out;">
+                        <div class="mb-3 p-3 bg-light rounded border-start border-4 border-success shadow-sm">
+                            <div class="small fw-bold text-success text-uppercase mb-1"><i
+                                    class="fa-solid fa-microscope me-1"></i>Primary Function</div>
+                            <div id="part-function" class="small text-secondary"></div>
+                        </div>
+                        <div class="mb-3 p-3 bg-light rounded border-start border-4 border-warning shadow-sm">
+                            <div class="small fw-bold text-warning text-uppercase mb-1"><i
+                                    class="fa-solid fa-virus-covid me-1"></i>Diseases</div>
+                            <div id="part-diseases" class="small text-secondary"></div>
+                        </div>
+                        <div
+                            class="mb-3 p-3 bg-danger bg-opacity-10 rounded border-start border-4 border-danger shadow-sm">
+                            <div class="small fw-bold text-danger text-uppercase mb-1"><i
+                                    class="fa-solid fa-head-side-cough me-1"></i>Symptoms</div>
+                            <div id="part-symptoms" class="small text-danger fw-semibold"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Symptom Selection Form -->
+    <div class="col-lg-5">
+        <div class="glass-container border-0 h-100 d-flex flex-column">
+            <div class="card-header bg-transparent border-0 pt-4 pb-2 text-center">
+                <h3 class="fw-bold mb-2"><i class="fa-solid fa-list-check text-primary me-2"></i>Select Symptoms</h3>
+                <p class="text-muted small mb-0">Check the boxes that apply to your current condition.</p>
+            </div>
+            <div class="card-body p-4 flex-grow-1 d-flex flex-column">
+                <form action="/predict" method="POST" class="d-flex flex-column h-100">
+                    <div class="row g-2 overflow-auto mb-3 flex-grow-1" style="max-height: 380px; padding-right: 5px;">
+                        {% for symptom in symptoms %}
+                        <div class="col-md-6 col-12">
+                            <label
+                                class="symptom-box d-flex align-items-center w-100 p-2 border rounded cursor-pointer h-100 m-0"
+                                for="symptom_{{ loop.index }}" style="background-color: #fcfcfc;">
+                                <input class="form-check-input mt-0 me-2" type="checkbox" name="symptoms"
+                                    value="{{ symptom }}" id="symptom_{{ loop.index }}">
+                                <span class="text-capitalize fw-semibold text-secondary small">{{ symptom.replace('_', '
+                                    ') }}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="text-center mt-auto pt-3 border-top border-light">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Analyze Symptoms
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .cursor-grab {
+        cursor: grab;
+    }
+
+    .cursor-grab:active {
+        cursor: grabbing;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .symptom-box {
+        transition: all 0.2s;
+    }
+
+    .symptom-box:hover {
+        background-color: #e9ecef !important;
+        border-color: #dee2e6 !important;
+    }
+</style>
+
+<script>
+    // 1. DATA STRUCTURE
+    const anatomyData = {
+        "Brain": {
+            function: "Controls thoughts, memory, emotion, touch, motor skills, vision, breathing, and every process that regulates our body.",
+            diseases: "Alzheimer's, Stroke, Migraine, Epilepsy",
+            symptoms: "Headaches, memory loss, confusion, numbness, blurry vision"
+        },
+        "Heart": {
+            function: "Pumps oxygenated blood through a network of arteries and veins to the rest of the body.",
+            diseases: "Coronary Artery Disease, Hypertension, Arrhythmia",
+            symptoms: "Chest pain, shortness of breath, irregular heartbeat"
+        },
+        "Lungs": {
+            function: "Facilitates gas exchange; moving oxygen into the bloodstream and carbon dioxide out.",
+            diseases: "Asthma, COPD, Pneumonia, Lung Cancer",
+            symptoms: "Chronic cough, wheezing, shortness of breath, chest tightness"
+        },
+        "Liver": {
+            function: "Filters toxins from the blood, creates bile for digestion, and stores energy (glycogen).",
+            diseases: "Hepatitis, Cirrhosis, Fatty Liver Disease",
+            symptoms: "Jaundice (yellow eyes/skin), abdominal pain, nausea, fatigue"
+        },
+        "Stomach": {
+            function: "Digests food by secreting acids and enzymes, breaking it down into a liquid mixture.",
+            diseases: "GERD, Peptic Ulcers, Gastroenteritis",
+            symptoms: "Heartburn, acid reflux, stomach ache, bloating, nausea"
+        },
+        "Kidneys": {
+            function: "Filters waste and excess fluid from the blood, producing urine to maintain electrolyte balance.",
+            diseases: "Kidney Stones, Chronic Kidney Disease, UTI",
+            symptoms: "Lower back pain, painful urination, blood in urine, swelling"
+        },
+        "Intestines": {
+            function: "Absorbs nutrients and water from food (Small) and completes waste compaction into stool (Large).",
+            diseases: "IBS, Crohn's Disease, Celiac Disease",
+            symptoms: "Abdominal cramping, irregular bowel movements, bloating, gas"
+        }
+    };
+
+    // 2. THREE.JS 3D SCENE SETUP
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 15);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 20, 10);
+    scene.add(directionalLight);
+
+    const bodyGroup = new THREE.Group();
+    scene.add(bodyGroup);
+    const interactables = [];
+
+    function createOrgan(name, geometry, color, position) {
+        const material = new THREE.MeshStandardMaterial({ color: color, roughness: 0.3, metalness: 0.2, transparent: true, opacity: 0.9 });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        mesh.userData = { name: name, originalColor: color };
+        bodyGroup.add(mesh);
+        interactables.push(mesh);
+        return mesh;
+    }
+
+    // --- 1. Realistic Human Body Silhouette ---
+    const bodyShape = new THREE.Shape();
+    bodyShape.moveTo(0, 4.2); // Top head
+    bodyShape.bezierCurveTo(0.5, 4.2, 0.7, 3.6, 0.6, 3.2); // Right Head
+    bodyShape.bezierCurveTo(0.5, 2.8, 0.3, 2.5, 0.4, 2.0); // Right Jaw to Neck
+    bodyShape.bezierCurveTo(0.6, 1.6, 1.6, 1.5, 2.2, 1.2); // Right shoulder
+    bodyShape.bezierCurveTo(2.6, 0.8, 2.4, -0.2, 1.4, -1.5); // Right arm
+    bodyShape.bezierCurveTo(1.6, -2.5, 1.5, -4.2, 1.2, -4.8); // Right leg
+    bodyShape.bezierCurveTo(0.8, -5.0, 0.4, -4.5, 0.3, -2.0); // Right inner thigh
+    bodyShape.bezierCurveTo(0.1, -1.2, -0.1, -1.2, -0.3, -2.0); // Crotch
+    bodyShape.bezierCurveTo(-0.4, -4.5, -0.8, -5.0, -1.2, -4.8); // Left leg
+    bodyShape.bezierCurveTo(-1.5, -4.2, -1.6, -2.5, -1.4, -1.5); // Left hip/arm
+    bodyShape.bezierCurveTo(-2.4, -0.2, -2.6, 0.8, -2.2, 1.2); // Left shoulder
+    bodyShape.bezierCurveTo(-1.6, 1.5, -0.6, 1.6, -0.4, 2.0); // Left neck
+    bodyShape.bezierCurveTo(-0.3, 2.5, -0.5, 2.8, -0.6, 3.2); // Left jaw
+    bodyShape.bezierCurveTo(-0.7, 3.6, -0.5, 4.2, 0, 4.2); // Left Head top
+
+    const extrudeSettings = { depth: 0.8, curveSegments: 24, bevelEnabled: true, bevelSegments: 12, steps: 2, bevelSize: 0.4, bevelThickness: 0.4 };
+    const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, extrudeSettings);
+    bodyGeo.translate(0, 0.5, -0.4);
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0xe0f2f1,
+        transparent: true,
+        opacity: 0.25,
+        roughness: 0.1,
+        metalness: 0.1,
+        depthWrite: false
+    });
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bodyGroup.add(bodyMesh);
+
+    // --- 2. Realistic Procedural Organs ---
+    createOrgan("Brain", new THREE.TorusKnotGeometry(0.5, 0.2, 100, 16), 0x10b981, [0, 4.2, 0.1]);
+
+    const lungShape = new THREE.Shape();
+    lungShape.moveTo(0, 0);
+    lungShape.bezierCurveTo(0.6, 0.3, 0.8, 1.5, 0.3, 2.4);
+    lungShape.bezierCurveTo(0, 2.8, -0.5, 2.6, -0.8, 2.0);
+    lungShape.bezierCurveTo(-1.0, 1.0, -0.4, 0.2, 0, 0);
+    const lungGeoLeft = new THREE.ExtrudeGeometry(lungShape, { depth: 0.5, curveSegments: 12, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 });
+    lungGeoLeft.scale(0.8, 0.8, 0.8);
+    lungGeoLeft.translate(-1.4, 0.5, -0.2);
+    createOrgan("Lungs", lungGeoLeft, 0x34d399, [0, 0, 0]);
+    const lungGeoRight = new THREE.ExtrudeGeometry(lungShape, { depth: 0.5, curveSegments: 12, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 });
+    lungGeoRight.scale(-0.8, 0.8, 0.8);
+    lungGeoRight.translate(1.4, 0.5, -0.2);
+    createOrgan("Lungs", lungGeoRight, 0x34d399, [0, 0, 0]);
+
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, 1.5);
+    heartShape.bezierCurveTo(1.5, 3.0, 3.0, 1.5, 0, -1.5);
+    heartShape.bezierCurveTo(-3.0, 1.5, -1.5, 3.0, 0, 1.5);
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 0.6, curveSegments: 12, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2 });
+    heartGeo.scale(0.25, 0.25, 0.25);
+    heartGeo.translate(-0.2, 1.1, 0.2);
+    createOrgan("Heart", heartGeo, 0x059669, [0, 0, 0]);
+
+    const liverShape = new THREE.Shape();
+    liverShape.moveTo(0, 0);
+    liverShape.bezierCurveTo(2, 0.5, 3, 1.5, 2.5, 2);
+    liverShape.bezierCurveTo(1, 2.5, -2, 2.0, -3, 1.5);
+    liverShape.bezierCurveTo(-3.5, 1, -2, 0, 0, 0);
+    const liverGeo = new THREE.ExtrudeGeometry(liverShape, { depth: 0.6, curveSegments: 12, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2 });
+    liverGeo.scale(0.4, 0.4, 0.4);
+    liverGeo.translate(0.3, -0.1, 0.2);
+    createOrgan("Liver", liverGeo, 0x065f46, [0, 0, 0]);
+
+    const stomachShape = new THREE.Shape();
+    stomachShape.moveTo(0, 0);
+    stomachShape.bezierCurveTo(1.5, 1, 2.0, 2.5, 0.5, 3.0);
+    stomachShape.bezierCurveTo(-1.5, 3.5, -2, 1.5, -1, 0.5);
+    stomachShape.bezierCurveTo(-0.5, 0, -0.2, -0.2, 0, 0);
+    const stomGeo = new THREE.ExtrudeGeometry(stomachShape, { depth: 0.5, curveSegments: 12, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 });
+    stomGeo.scale(0.35, 0.35, 0.35);
+    stomGeo.translate(-0.6, -0.4, 0.3);
+    createOrgan("Stomach", stomGeo, 0x6ee7b7, [0, 0, 0]);
+
+    const kidneyGeo = new THREE.ExtrudeGeometry(stomachShape, { depth: 0.3, curveSegments: 12, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 });
+    kidneyGeo.scale(0.2, 0.2, 0.2);
+    kidneyGeo.translate(-0.8, -1.0, -0.2);
+    createOrgan("Kidneys", kidneyGeo, 0x047857, [0, 0, 0]);
+    const kidneyGeoRight = new THREE.ExtrudeGeometry(stomachShape, { depth: 0.3, curveSegments: 12, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1 });
+    kidneyGeoRight.scale(-0.2, 0.2, 0.2);
+    kidneyGeoRight.translate(0.8, -1.0, -0.2);
+    createOrgan("Kidneys", kidneyGeoRight, 0x047857, [0, 0, 0]);
+
+    const intestineShape = new THREE.Shape();
+    intestineShape.moveTo(0, 0);
+    intestineShape.bezierCurveTo(2.5, 0, 2.5, -1, 0, -1);
+    intestineShape.bezierCurveTo(-2.5, -1, -2.5, -2, 0, -2);
+    intestineShape.bezierCurveTo(2.5, -2, 2.5, -3, 0, -3);
+    const intGeo = new THREE.ExtrudeGeometry(intestineShape, { depth: 0.5, curveSegments: 12, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2 });
+    intGeo.scale(0.4, 0.4, 0.4);
+    intGeo.translate(-0.1, -1.2, 0.1);
+    createOrgan("Intestines", intGeo, 0xa7f3d0, [0, 0, 0]);
+
+    bodyGroup.scale.set(0.8, 0.8, 0.8);
+    bodyGroup.position.set(0, 0.2, 0);
+    bodyGroup.rotation.y = -0.2;
+
+    // 4. MOUSE HOVER
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let hoveredMesh = null;
+
+    const hTitle = document.getElementById('part-title');
+    const pPlaceholder = document.getElementById('placeholder');
+    const dContainer = document.getElementById('data-container');
+    const dFunction = document.getElementById('part-function');
+    const dDiseases = document.getElementById('part-diseases');
+    const dSymptoms = document.getElementById('part-symptoms');
+
+    function onMouseMove(event) {
+        const rect = container.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / container.clientWidth) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / container.clientHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(interactables);
+
+        if (hoveredMesh) {
+            hoveredMesh.material.color.setHex(hoveredMesh.userData.originalColor);
+            hoveredMesh.scale.set(1, 1, 1);
+            hoveredMesh = null;
+        }
+
+        if (intersects.length > 0) {
+            hoveredMesh = intersects[0].object;
+            hoveredMesh.material.color.setHex(0xffffff);
+            hoveredMesh.scale.set(1.1, 1.1, 1.1);
+            container.style.cursor = 'pointer';
+
+            const partName = hoveredMesh.userData.name;
+            const data = anatomyData[partName];
+
+            if (data && hTitle.innerText !== partName) {
+                hTitle.innerText = partName;
+                pPlaceholder.style.display = 'none';
+                dContainer.style.display = 'block';
+
+                dFunction.innerText = data.function;
+                dDiseases.innerText = data.diseases;
+                dSymptoms.innerText = data.symptoms;
+            }
+        } else {
+            container.style.cursor = 'grab';
+        }
+    }
+
+    container.addEventListener('mousemove', onMouseMove);
+
+    // 5. MOUSE CONTROLS
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+
+    container.addEventListener('mousedown', () => { isDragging = true; container.style.cursor = 'grabbing'; });
+    window.addEventListener('mouseup', () => { isDragging = false; container.style.cursor = 'grab'; });
+
+    container.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+            const deltaMove = {
+                x: e.offsetX - previousMousePosition.x,
+                y: e.offsetY - previousMousePosition.y
+            };
+            bodyGroup.rotation.y += deltaMove.x * 0.01;
+            bodyGroup.rotation.x += deltaMove.y * 0.01;
+        }
+        previousMousePosition = { x: e.offsetX, y: e.offsetY };
+    });
+
+    container.addEventListener('wheel', (e) => {
+        // e.preventDefault();
+        camera.position.z += e.deltaY * 0.01;
+        camera.position.z = Math.max(5, Math.min(camera.position.z, 25));
+    });
+
+    window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // 6. ANIMATION LOOP
+    function animate() {
+        requestAnimationFrame(animate);
+        if (!isDragging) {
+            bodyGroup.rotation.y += 0.002;
+        }
+        renderer.render(scene, camera);
+    }
+
+    // Slight delay to ensure flexbox paints bounds before taking clientWidth
+    setTimeout(() => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        animate();
+    }, 150);
+
+</script>
+{% endblock %}

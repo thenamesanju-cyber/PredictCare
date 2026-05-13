@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5" data-scroll="zoom-in">
+        <div class="glass-container border-0 mb-5 fade-in">
+            <div class="card-header bg-transparent pt-4 pb-0 border-0 text-center">
+                <div class="icon-box mx-auto bg-white mb-3 shadow feature-icon-anim">
+                    <i class="fa-solid fa-user-plus text-primary fs-3" aria-hidden="true"></i>
+                </div>
+                <h3 class="fw-bold mb-0 text-dark">Register</h3>
+                <p class="text-muted mt-2">Create an account using your phone number.</p>
+            </div>
+            <div class="card-body p-4 p-md-5 pt-0">
+                <form method="POST" id="register-form" novalidate>
+                    <!-- Floating Label: Name -->
+                    <div class="floating-label mb-4">
+                        <input type="text" name="name" id="reg-name"
+                            class="form-control form-control-lg rounded-pill px-4" placeholder=" " required
+                            autocomplete="name">
+                        <label for="reg-name"><i class="fa-solid fa-user me-1" aria-hidden="true"></i> Full Name</label>
+                    </div>
+
+                    <!-- Floating Label: Phone -->
+                    <div class="floating-label mb-4">
+                        <input type="tel" name="phone" id="reg-phone"
+                            class="form-control form-control-lg rounded-pill px-4" placeholder=" " required
+                            autocomplete="tel">
+                        <label for="reg-phone"><i class="fa-solid fa-phone me-1" aria-hidden="true"></i> Phone
+                            Number</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow"
+                        id="register-btn">
+                        <i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Send OTP
+                    </button>
+
+                    <div class="text-center mt-4 text-muted">
+                        Already have an account? <a href="/login"
+                            class="text-primary fw-bold text-decoration-none">Login Here</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Animate submit button
+    const regForm = document.getElementById('register-form');
+    if (regForm) {
+        regForm.addEventListener('submit', function () {
+            const name = document.getElementById('reg-name');
+            const phone = document.getElementById('reg-phone');
+            if (!name.value.trim() || !phone.value.trim()) return;
+            const btn = document.getElementById('register-btn');
+            if (btn) {
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Creating Account...';
+                btn.disabled = true;
+            }
+        });
+    }
+</script>
+{% endblock %}

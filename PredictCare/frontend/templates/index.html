@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-glow: #10b981;
+        --secondary-glow: #34d399;
+        --dark-bg: #02100c;
+    }
+
+    body {
+        background-color: var(--dark-bg);
+        color: #f8fafc;
+        overflow-x: hidden;
+    }
+
+    /* PULSING HEARTBEAT ANIMATIONS */
+    @keyframes heartbeat {
+        0% { transform: scale(1); opacity: 0.15; }
+        15% { transform: scale(1.08); opacity: 0.25; }
+        30% { transform: scale(1); opacity: 0.15; }
+        45% { transform: scale(1.12); opacity: 0.3; }
+        70% { transform: scale(1); opacity: 0.15; }
+    }
+
+    @keyframes slowFloat {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        33% { transform: translate(30px, -40px) rotate(3deg); }
+        66% { transform: translate(-20px, 20px) rotate(-3deg); }
+        100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    /* ORGAN LIGHTING DECORATIONS */
+    .organ-decor {
+        position: absolute;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.2;
+        filter: hue-rotate(120deg) brightness(1.2);
+    }
+    
+    .decor-heart { 
+        top: 15%; left: -30px; width: 350px; 
+        animation: heartbeat 4s infinite ease-out, slowFloat 15s infinite ease-in-out; 
+    }
+    
+    .decor-brain { 
+        bottom: 10%; right: -50px; width: 450px; 
+        animation: heartbeat 6s infinite ease-out, slowFloat 18s infinite ease-in-out -2s; 
+    }
+    
+    .decor-lungs { 
+        top: 40%; right: -20px; width: 400px; opacity: 0.15;
+        animation: heartbeat 5s infinite ease-out, slowFloat 20s infinite ease-in-out -4s; 
+    }
+
+    /* PREMIUM HERO SECTION */
+    .hero-container {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 6rem 0;
+        position: relative;
+        z-index: 10;
+        text-align: center;
+    }
+
+    .hero-bg-viz {
+        position: absolute;
+        top: 55%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.2;
+        z-index: -1;
+        mask-image: radial-gradient(circle, black 15%, transparent 75%);
+        animation: heartbeat 5s infinite both;
+    }
+
+    .hero-content {
+        max-width: 900px;
+        animation: heroReveal 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes heroReveal { 
+        0% { opacity: 0; transform: translateY(40px) scale(0.98); } 
+        100% { opacity: 1; transform: translateY(0) scale(1); } 
+    }
+
+    .pill-badge {
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--primary-glow);
+        padding: 6px 18px;
+        border-radius: 50px;
+        font-weight: 800;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 2.5rem;
+    }
+
+    .main-title {
+        font-size: 6.2rem;
+        font-weight: 900;
+        line-height: 0.85;
+        letter-spacing: -5px;
+        margin-bottom: 2.5rem;
+    }
+    .text-glow {
+        background: linear-gradient(135deg, #fff 0%, #10b981 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: block;
+        filter: drop-shadow(0 0 10px rgba(16,185,129,0.2));
+    }
+
+    .cta-group { display: flex; gap: 1.5rem; justify-content: center; margin-bottom: 4rem; }
+    .btn-nebula {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #022c22; font-weight: 900; padding: 1.5rem 4.5rem;
+        border-radius: 100px; font-size: 1.3rem; border: none;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 15px 45px rgba(16, 185, 129, 0.3);
+    }
+    .btn-nebula:hover { transform: scale(1.08) translateY(-5px); box-shadow: 0 25px 65px rgba(16, 185, 129, 0.6); color: #000; }
+    
+    .btn-outline-neon {
+        border: 2px solid rgba(255,255,255,0.1); color: #fff; font-weight: 800;
+        padding: 1.5rem 4.5rem; border-radius: 100px; font-size: 1.3rem;
+        transition: 0.3s;
+    }
+    .btn-outline-neon:hover { border-color: var(--primary-glow); box-shadow: 0 0 30px rgba(16,185,129,0.3); transform: translateY(-5px); }
+
+    .feature-card-premium {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 40px;
+        padding: 4rem 3rem;
+        text-align: left;
+        transition: 0.5s;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+        backdrop-filter: blur(10px);
+        z-index: 5;
+    }
+    .feature-card-premium:hover {
+        background: rgba(16, 185, 129, 0.05);
+        border-color: var(--primary-glow);
+        transform: translateY(-20px);
+    }
+
+    /* SCROLL REVEAL UTILITY */
+    .reveal { opacity: 0; transform: translateY(50px); transition: all 1s ease-out; }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+</style>
+
+<div class="container position-relative">
+    <!-- ORGAN LIGHTING DECORATIONS -->
+    <img src="{{ url_for('static', filename='images/heart.png') }}" class="organ-decor decor-heart" alt="Heart">
+    <img src="{{ url_for('static', filename='images/brain.png') }}" class="organ-decor decor-brain" alt="Brain">
+    <img src="{{ url_for('static', filename='images/lungs.png') }}" class="organ-decor decor-lungs" alt="Lungs">
+
+    <!-- Hero Section -->
+    <div class="hero-container">
+        <!-- Hero AI Background -->
+        <img src="{{ url_for('static', filename='images/hero.png') }}" class="hero-bg-viz" alt="AI Hero">
+        
+        <div class="hero-content">
+            <div class="pill-badge">
+                <i class="fa-solid fa-microscope fa-beat"></i> FULL-BODY AI MAPPING ACTIVE
+            </div>
+            <h1 class="main-title">
+                <span class="text-glow">Multisystem</span>
+                Health Awareness
+            </h1>
+            <p class="fs-4 text-secondary opacity-75 mb-5 mx-auto" style="max-width: 800px;">
+                Experience the precision of integrated neural tracking across all critical systems. From cardiovascular rhythm to pulmonary efficiency and cognitive health.
+            </p>
+            
+            <div class="cta-group">
+                <a href="/predict" class="btn btn-nebula">Start Full Scan</a>
+                <a href="/anatomy" class="btn btn-outline-neon">3D Organ View</a>
+            </div>
+
+            <!-- LIVE VITALS SNAPSHOT (SHOWN IF LOGGED IN) -->
+            {% if session.get('user_logged_in') %}
+            <div id="live-snapshot" class="mt-5 pt-4 reveal shadow" style="display: none;">
+                <h6 class="text-uppercase small text-success fw-bold letter-spacing-2 mb-4">Latest Patient Sync</h6>
+                <div class="d-flex justify-content-center gap-4 flex-wrap">
+                    <div class="glass-mini-card">
+                        <span class="small opacity-50 d-block">Heart Rate</span>
+                        <span id="snap-hr" class="fw-bold fs-4">--</span> <small class="opacity-50">BPM</small>
+                    </div>
+                    <div class="glass-mini-card">
+                        <span class="small opacity-50 d-block">Blood Pressure</span>
+                        <span id="snap-bp" class="fw-bold fs-4">--</span>
+                    </div>
+                    <div class="glass-mini-card">
+                        <span class="small opacity-50 d-block">Oxygen (SpO2)</span>
+                        <span id="snap-spo2" class="fw-bold fs-4">--</span>
+                    </div>
+                    <div class="glass-mini-card">
+                        <span class="small opacity-50 d-block">BMI</span>
+                        <span id="snap-bmi" class="fw-bold fs-4">--</span>
+                    </div>
+                    <div class="glass-mini-card border-success">
+                        <span class="small opacity-50 d-block">Steps Today</span>
+                        <span id="snap-steps" class="fw-bold fs-4 text-success">--</span>
+                    </div>
+                </div>
+            </div>
+            <style>
+                .glass-mini-card {
+                    background: rgba(255,255,255,0.03); 
+                    border: 1px solid rgba(255,255,255,0.08);
+                    padding: 1rem 2rem; border-radius: 18px;
+                    min-width: 160px; backdrop-filter: blur(5px);
+                }
+            </style>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row g-5 feature-section px-3 reveal">
+        <div class="col-md-4">
+            <div class="feature-card-premium">
+                <i class="fa-solid fa-brain fs-1 text-success mb-4 d-block"></i>
+                <h3 class="fw-bold mb-3">Cognitive AI</h3>
+                <p class="text-secondary small">Deep Learning analysis of neurological wellness and cognitive performance metrics.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card-premium">
+                <i class="fa-solid fa-lungs fs-1 text-success mb-4 d-block"></i>
+                <h3 class="fw-bold mb-3">Pulmonary Flow</h3>
+                <p class="text-secondary small">Real-time tracking of arterial oxygenation and respiratory volume efficiency.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card-premium">
+                <i class="fa-solid fa-heart-pulse fs-1 text-success mb-4 d-block"></i>
+                <h3 class="fw-bold mb-3">Cardiac Sync</h3>
+                <p class="text-secondary small">Holistic monitoring of heart-rate variations and cardiovascular neural signals.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="py-10"></div>
+</div>
+
+<script>
+    function reveal() {
+        var reveals = document.querySelectorAll(".reveal");
+        for (var i = 0; i < reveals.length; i++) {
+            var windowHeight = window.innerHeight;
+            var elementTop = reveals[i].getBoundingClientRect().top;
+            var elementVisible = 120;
+            if (elementTop < windowHeight - elementVisible) reveals[i].classList.add("active");
+        }
+    }
+    window.addEventListener("scroll", reveal);
+    reveal();
+
+    // LIVE VITAL SYNC ON LOGIN
+    async function syncHomeVitals() {
+        try {
+            const resp = await fetch('/api/health/history');
+            const data = await resp.json();
+            if (data.history && data.history.length > 0) {
+                document.getElementById('live-snapshot').style.display = 'block';
+                const latest = data.history[data.history.length - 1];
+                document.getElementById('snap-hr').innerText = latest.heart_rate;
+                document.getElementById('snap-bp').innerText = latest.bp;
+                document.getElementById('snap-spo2').innerText = latest.spo2 + '%';
+                document.getElementById('snap-bmi').innerText = latest.bmi;
+                document.getElementById('snap-steps').innerText = latest.steps.toLocaleString();
+                
+                // Add a small delay then active reveal
+                setTimeout(() => document.getElementById('live-snapshot').classList.add('active'), 200);
+            }
+        } catch(e) { console.log("User not logged in or no vitals yet."); }
+    }
+    syncHomeVitals();
+</script>
+
+
+{% endblock %}

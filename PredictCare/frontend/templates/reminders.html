@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .reminder-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: 0.3s;
+    }
+    .reminder-card:hover { border-color: var(--primary); transform: translateX(10px); }
+    .rem-time { font-weight: 800; font-size: 1.2rem; color: var(--primary); }
+    .rem-freq { font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+    
+    .add-rem-box {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(2, 6, 23, 0.4) 100%);
+        border: 1px solid rgba(16, 185, 129, 0.1);
+        padding: 3rem;
+        border-radius: 40px;
+    }
+    .safety-alert { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; border-radius: 12px; padding: 1rem; }
+</style>
+
+<div class="container py-5">
+    <div class="row g-5">
+        <!-- Add Reminder Column -->
+        <div class="col-lg-5">
+            <div class="add-rem-box">
+                <h2 class="fw-bold text-white mb-4"><i class="fa-solid fa-clock-medical me-2 text-success"></i>Add Medication</h2>
+                
+                <form id="reminder-form">
+                    <div class="mb-4">
+                        <label class="form-label small text-secondary fw-bold">MEDICINE NAME</label>
+                        <input type="text" class="form-control bg-black border-secondary text-white py-3 rounded-3" id="rem-name" placeholder="Paracetamol 500mg, etc." required>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary fw-bold">SCHEDULED TIME</label>
+                            <input type="time" class="form-control bg-black border-secondary text-white py-2 rounded-3" id="rem-time" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary fw-bold">FREQUENCY</label>
+                            <select class="form-select bg-black border-secondary text-white py-2 rounded-3" id="rem-freq">
+                                <option value="Daily">Daily</option>
+                                <option value="Twice Daily">Twice Daily</option>
+                                <option value="Thrice Daily">Thrice Daily</option>
+                                <option value="Weekly">Weekly</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold mb-4 shadow">
+                        <i class="fa-solid fa-bell me-2"></i>SET REMINDER
+                    </button>
+                </form>
+
+                <div class="safety-alert small mt-3">
+                    <i class="fa-solid fa-shield-heart me-2"></i><strong>Safety Message:</strong> Following your prescribed medication schedule is crucial for your recovery and long-term health.
+                </div>
+            </div>
+        </div>
+
+        <!-- Reminders List Column -->
+        <div class="col-lg-7">
+            <h2 class="fw-bold text-white mb-4">Active Reminders</h2>
+            <div id="reminders-list">
+                <!-- Managed via JS -->
+            </div>
+            
+            <div id="no-reminders" class="text-center py-5 opacity-25" style="display: none;">
+                <i class="fa-solid fa-pills display-1 mb-3"></i>
+                <h5>No active reminders found.</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentReminders = [];
+    let currentEditId = null;
+
+    async function loadReminders() {
+        const resp = await fetch('/api/reminders/list');
+        const data = await resp.json();
+        const listDiv = document.getElementById('reminders-list');
+        const emptyDiv = document.getElementById('no-reminders');
+        currentReminders = data.reminders;
+        
+        if (data.reminders.length === 0) {
+            listDiv.innerHTML = '';
+            emptyDiv.style.display = 'block';
+            return;
+        }
+
+        emptyDiv.style.display = 'none';
+        listDiv.innerHTML = data.reminders.map(r => `
+            <div class="reminder-card fade-in">
+                <div class="d-flex align-items-center gap-4">
+                    <div class="rem-time">${r.time}</div>
+                    <div>
+                        <h5 class="mb-0 fw-bold">${r.name}</h5>
+                        <span class="rem-freq">${r.frequency}</span>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="editReminder('${r.id}')">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="deleteReminder('${r.id}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <button class="btn btn-success btn-sm rounded-pill px-3 text-white" onclick="alert('Alarm set for ${r.time}: Use system notifications for live alerts.')">
+                        <i class="fa-solid fa-check me-2"></i>Taken
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function editReminder(id) {
+        const r = currentReminders.find(x => x.id === id);
+        if(!r) return;
+        
+        currentEditId = id;
+        document.getElementById('rem-name').value = r.name;
+        document.getElementById('rem-time').value = r.time;
+        document.getElementById('rem-freq').value = r.frequency;
+        
+        const btn = document.querySelector('#reminder-form button[type="submit"]');
+        btn.innerHTML = '<i class="fa-solid fa-save me-2"></i>UPDATE REMINDER';
+        btn.className = "btn btn-primary w-100 py-3 rounded-pill fw-bold mb-4 shadow";
+        
+        document.querySelector('.add-rem-box h2').innerHTML = '<i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Edit Medication';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('reminder-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            id: currentEditId,
+            name: document.getElementById('rem-name').value,
+            time: document.getElementById('rem-time').value,
+            frequency: document.getElementById('rem-freq').value
+        };
+
+        const endpoint = currentEditId ? '/api/reminders/edit' : '/api/reminders/add';
+        const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (resp.ok) {
+            resetForm();
+            loadReminders();
+        }
+    });
+
+    function resetForm() {
+        currentEditId = null;
+        document.getElementById('reminder-form').reset();
+        const btn = document.querySelector('#reminder-form button[type="submit"]');
+        btn.innerHTML = '<i class="fa-solid fa-bell me-2"></i>SET REMINDER';
+        btn.className = "btn btn-success w-100 py-3 rounded-pill fw-bold mb-4 shadow";
+        document.querySelector('.add-rem-box h2').innerHTML = '<i class="fa-solid fa-clock-medical me-2 text-success"></i>Add Medication';
+    }
+
+    async function deleteReminder(id) {
+        if (!confirm('Are you sure you want to delete this medicine reminder?')) return;
+        
+        console.log("Deleting reminder:", id);
+        try {
+            const resp = await fetch('/api/reminders/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: id })
+            });
+            
+            if (resp.ok) {
+                console.log("Deleted successfully");
+                loadReminders();
+            } else {
+                console.error("Delete failed with status:", resp.status);
+            }
+        } catch (err) {
+            console.error("Fetch error during delete:", err);
+        }
+    }
+
+    // Call checkReminders every minute for simulated notification
+    function checkReminders() {
+        const now = new Date();
+        const currentTime = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        
+        const cards = document.querySelectorAll('.reminder-card');
+        cards.forEach(card => {
+            const remTime = card.querySelector('.rem-time').innerText;
+            if (remTime === currentTime) {
+                const medName = card.querySelector('h5').innerText;
+                // Use browser notification or alert
+                alert(`🔔 Time to take your medicine: ${medName}`);
+            }
+        });
+    }
+
+    setInterval(checkReminders, 60000); // once per minute
+    loadReminders();
+</script>
+{% endblock %}

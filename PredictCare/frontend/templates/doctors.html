@@ -1,0 +1,470 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid px-lg-5">
+    <!-- Header Section -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-lg-7">
+            <h1 class="display-4 fw-800 text-white mb-2">
+                {% if mode == 'Emergency' %}
+                <span class="text-danger">Emergency</span> Doctors
+                {% else %}
+                Connect with <span class="text-primary">Experts</span>
+                {% endif %}
+            </h1>
+            <p class="lead text-white-50">
+                {% if mode == 'Emergency' %}
+                Instantly connecting you with the nearest available specialists for urgent care.
+                {% else %}
+                Instant access to world-class medical professionals near you.
+                {% endif %}
+            </p>
+            <div class="d-flex align-items-center gap-3 mt-4">
+                <div class="badge {% if mode == 'Emergency' %}bg-danger animate-pulse{% else %}bg-primary{% endif %} p-2 px-3 rounded-pill">
+                    <i class="fa-solid fa-circle-dot me-1"></i> {{ mode }} Mode Active
+                </div>
+                <div class="text-white-50 small">
+                    <i class="fa-solid fa-location-arrow me-1 text-primary"></i> <span id="current-location-text">Detecting your location...</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="glass-container p-4 mt-4 mt-lg-0">
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-transparent border-end-0 text-white-50"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" id="doctor-search" class="form-control bg-transparent border-start-0 text-white" placeholder="Search by name or specialty...">
+                </div>
+                <div class="d-flex flex-wrap gap-2" id="category-filters">
+                    <button class="btn btn-sm btn-outline-primary rounded-pill active px-3" data-category="All">All</button>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-category="General Physician">General Physician</button>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-category="Cardiologist">Cardiologist</button>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-category="Neurologist">Neurologist</button>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-category="Pediatrician">Pediatrician</button>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" data-category="Orthopedic">Orthopedic</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Section -->
+    <div class="row g-4" id="doctor-list">
+        {% for doctor in doctors %}
+        <div class="col-md-6 col-xl-4 doctor-card-wrapper" data-category="{{ doctor.category }}" data-name="{{ doctor.name }}">
+            <div class="card h-100 border-0 overflow-hidden glass-container position-relative transition-hover">
+                <!-- Status Badge -->
+                <div class="position-absolute top-0 end-0 m-3 z-3">
+                    <span class="badge {{ 'bg-success' if doctor.status == 'Online' else 'bg-secondary' }} rounded-pill px-3 py-2 shadow-sm">
+                        <i class="fa-solid fa-circle me-1 small"></i> {{ doctor.status }}
+                    </span>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-4 mb-4">
+                        <div class="position-relative">
+                            <img src="{{ doctor.image }}" class="rounded-circle border border-3 border-primary p-1 shadow-lg object-fit-cover" width="80" height="80" alt="{{ doctor.name }}">
+                            {% if doctor.status == 'Online' %}
+                            <div class="status-dot-pulse"></div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h4 class="fw-bold text-white mb-1">{{ doctor.name }}</h4>
+                            <div class="text-primary fw-600 mb-1">{{ doctor.category }}</div>
+                            <div class="d-flex align-items-center gap-2 small text-white-50">
+                                <span><i class="fa-solid fa-star text-warning me-1"></i>{{ doctor.rating }}</span>
+                                <span class="opacity-25">|</span>
+                                <span><i class="fa-solid fa-user-graduate me-1"></i>{{ doctor.experience }} Exp</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex align-items-start gap-2 text-white-50 small mb-2">
+                            <i class="fa-solid fa-location-dot mt-1 text-primary"></i>
+                            <span>{{ doctor.address }} <span class="text-primary fw-bold ms-1">(0.8 km)</span></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 text-white-50 small">
+                            <i class="fa-solid fa-clock text-primary"></i>
+                            <span>Next availability: <strong class="text-white">{{ doctor.slots[0] }} Today</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Doctor's Advice / Suggestion -->
+                    <div class="p-3 rounded bg-primary-soft border border-primary-soft-20 mb-4">
+                        <div class="small fw-bold text-primary text-uppercase mb-1"><i class="fa-solid fa-lightbulb me-1"></i> Doctor's Suggestion</div>
+                        <p class="small text-white-50 mb-0 italic">"{{ doctor.suggestions or 'Regular checkups help in early detection and better management of health.' }}"</p>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button class="btn btn-outline-light w-100 rounded-pill py-2 small fw-600 btn-book" 
+                                    data-doctor="{{ doctor.name }}" data-slots='{{ doctor.slots | tojson }}'>
+                                <i class="fa-solid fa-calendar-check me-2"></i>Book
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-primary w-100 rounded-pill py-2 small fw-600 btn-emergency"
+                                    data-doctor="{{ doctor.name }}">
+                                <i class="fa-solid fa-truck-medical me-2"></i>Consult
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Quick Actions -->
+                <div class="card-footer bg-white-5 p-0 border-top border-white-10">
+                    <div class="d-flex text-center">
+                        <a href="javascript:void(0)" class="flex-grow-1 py-3 text-white-50 hover-primary border-end border-white-10 btn-call" data-doctor="{{ doctor.name }}">
+                            <i class="fa-solid fa-phone me-2"></i>Call
+                        </a>
+                        <a href="javascript:void(0)" class="flex-grow-1 py-3 text-white-50 hover-primary border-end border-white-10 btn-chat" data-doctor="{{ doctor.name }}">
+                            <i class="fa-solid fa-message me-2"></i>Chat
+                        </a>
+                        <a href="javascript:void(0)" class="flex-grow-1 py-3 text-white-50 hover-primary btn-video" data-doctor="{{ doctor.name }}">
+                            <i class="fa-solid fa-video me-2"></i>Video
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+<!-- Appointment Modal -->
+<div class="modal fade" id="bookingModal" tabindex="-1" style="z-index: 2000;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-container border-0 text-white shadow-lg">
+            <div class="modal-header border-white-10">
+                <h5 class="modal-title fw-bold">Book Appointment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-4 text-center">
+                    <h6 class="text-white-50">Booking with <span id="modal-doctor-name" class="text-primary fw-bold"></span></h6>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label small text-white-50">Patient Name</label>
+                    <input type="text" id="booking-patient-name" class="form-control bg-white-5 border-white-10 text-white rounded-3" value="{{ session.get('temp_name', '') }}" placeholder="Enter patient name">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-white-50">Appointment Date</label>
+                    <input type="date" id="booking-date" class="form-control bg-white-5 border-white-10 text-white rounded-3">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-white-50">Select Time Slot</label>
+                    <div class="d-flex flex-wrap gap-2 justify-content-center" id="slot-container">
+                        <!-- Slots injected here -->
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small text-white-50">Problem / Description</label>
+                    <textarea id="booking-problem" class="form-control bg-white-5 border-white-10 text-white rounded-3" rows="3" placeholder="Briefly describe the health issue..."></textarea>
+                </div>
+
+                <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold shadow-lg" id="confirm-booking-btn">Confirm Appointment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Communication Modal (Video/Call/Chat simulation) -->
+<div class="modal fade" id="commModal" tabindex="-1" style="z-index: 2000;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden shadow-2xl">
+            <div class="modal-body p-0 position-relative">
+                <!-- Video Call View -->
+                <div id="video-call-ui" class="vh-60 d-flex flex-column align-items-center justify-content-center bg-black position-relative overflow-hidden">
+                    <!-- Remote View (Doctor) -->
+                    <div class="doctor-video-feed w-100 h-100 d-flex align-items-center justify-content-center">
+                         <img id="comm-doctor-img" src="" class="w-100 h-100 object-fit-cover opacity-50 blur-sm" alt="">
+                         <div class="position-absolute text-center z-3">
+                            <div class="spinner-grow text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                            <h2 class="text-white fw-bold mb-1" id="comm-doctor-name">Connecting...</h2>
+                            <p class="text-white-50">Establishing secure encrypted connection</p>
+                         </div>
+                    </div>
+                    <!-- Self View (Local Camera) -->
+                    <div class="position-absolute bottom-0 end-0 m-4 w-25 aspect-square bg-dark rounded-3 border border-2 border-white-20 shadow-lg overflow-hidden d-flex align-items-center justify-content-center">
+                        <video id="localVideo" class="w-100 h-100 object-fit-cover" autoplay playsinline muted></video>
+                        <div id="videoPlaceholder" class="position-absolute">
+                            <i class="fa-solid fa-user text-white-20 fs-1"></i>
+                        </div>
+                    </div>
+
+                    <!-- Overlay Info -->
+                    <div class="position-absolute top-0 start-0 m-4 z-3">
+                        <div class="badge bg-danger rounded-pill px-3 py-2 fw-bold">
+                            <i class="fa-solid fa-record-vinyl me-2 animate-pulse"></i> LIVE
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="p-4 bg-black-50 backdrop-blur-md">
+                    <div class="d-flex justify-content-center align-items-center gap-4">
+                        <button class="btn btn-outline-light rounded-circle p-3 comm-btn" id="toggle-mic"><i class="fa-solid fa-microphone"></i></button>
+                        <button class="btn btn-outline-light rounded-circle p-3 comm-btn" id="toggle-video"><i class="fa-solid fa-video"></i></button>
+                        <button class="btn btn-danger rounded-pill px-5 py-3 fw-bold shadow-lg" data-bs-dismiss="modal" id="end-call">End Consultation</button>
+                        <button class="btn btn-outline-light rounded-circle p-3 comm-btn"><i class="fa-solid fa-message"></i></button>
+                        <button class="btn btn-outline-light rounded-circle p-3 comm-btn"><i class="fa-solid fa-gear"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fw-800 { font-weight: 800; }
+    .fw-600 { font-weight: 600; }
+    .bg-white-5 { background: rgba(255, 255, 255, 0.05); }
+    .bg-primary-soft { background: rgba(16, 185, 129, 0.08); }
+    .border-white-10 { border-color: rgba(255, 255, 255, 0.1) !important; }
+    .border-primary-soft-20 { border-color: rgba(16, 185, 129, 0.2) !important; }
+    .hover-primary:hover { color: var(--primary) !important; background: rgba(16, 185, 129, 0.05); }
+    .transition-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .transition-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    
+    .status-dot-pulse {
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        width: 15px;
+        height: 15px;
+        background: #10b981;
+        border: 2px solid #020617;
+        border-radius: 50%;
+        box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+        animation: pulse-green 2s infinite;
+    }
+
+    @keyframes pulse-green {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .doctor-video-feed {
+        background: linear-gradient(45deg, #0f172a, #020617);
+    }
+    
+    .blur-sm { filter: blur(4px); }
+    .vh-60 { height: 60vh; }
+    .aspect-square { aspect-ratio: 1/1; }
+
+    #slot-container .btn-check:checked + .btn {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .comm-btn { width: 55px; height: 55px; transition: all 0.2s; }
+    .comm-btn:hover { background: var(--primary); border-color: var(--primary); color: white; }
+
+    .italic { font-style: italic; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('doctor-search');
+    const filterButtons = document.querySelectorAll('#category-filters button');
+    const doctorCards = document.querySelectorAll('.doctor-card-wrapper');
+
+    // --- Search & Filter Logic ---
+    function applyFilters() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const activeCategory = document.querySelector('#category-filters button.active').dataset.category;
+
+        doctorCards.forEach(card => {
+            const name = card.dataset.name.toLowerCase();
+            const category = card.dataset.category;
+            const matchesSearch = name.includes(searchTerm) || category.toLowerCase().includes(searchTerm);
+            const matchesCategory = activeCategory === 'All' || category === activeCategory;
+
+            if (matchesSearch && matchesCategory) {
+                card.style.display = 'block';
+                card.classList.add('fade-in');
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            applyFilters();
+        });
+    });
+
+    // Set default date to today
+    const dateInput = document.getElementById('booking-date');
+    if (dateInput) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+        dateInput.min = today;
+    }
+
+    // --- Booking Logic ---
+    let selectedDoctor = null;
+    let selectedSlot = null;
+
+    document.querySelectorAll('.btn-book').forEach(btn => {
+        btn.addEventListener('click', () => {
+            selectedDoctor = btn.dataset.doctor;
+            const slots = JSON.parse(btn.dataset.slots);
+            document.getElementById('modal-doctor-name').innerText = selectedDoctor;
+            
+            const container = document.getElementById('slot-container');
+            container.innerHTML = '';
+            slots.forEach((slot, idx) => {
+                const id = `slot-${idx}`;
+                container.innerHTML += `
+                    <input type="radio" class="btn-check" name="slot" id="${id}" value="${slot}">
+                    <label class="btn btn-outline-primary rounded-pill px-3" for="${id}">${slot}</label>
+                `;
+            });
+            
+            const modalEl = document.getElementById('bookingModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        });
+    });
+
+    document.getElementById('confirm-booking-btn').addEventListener('click', async () => {
+        const checked = document.querySelector('input[name="slot"]:checked');
+        const patientName = document.getElementById('booking-patient-name').value;
+        const date = document.getElementById('booking-date').value;
+        const problem = document.getElementById('booking-problem').value;
+
+        if (!patientName) { alert('Please enter patient name.'); return; }
+        if (!date) { alert('Please select a date.'); return; }
+        if (!checked) { alert('Please select a time slot.'); return; }
+        
+        selectedSlot = checked.value;
+
+        const btn = document.getElementById('confirm-booking-btn');
+        const originalText = btn.innerText;
+        btn.disabled = true;
+        btn.innerText = 'Processing...';
+
+        try {
+            const res = await fetch('/api/book-appointment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    doctor_name: selectedDoctor, 
+                    slot: selectedSlot,
+                    date: date,
+                    patient_name: patientName,
+                    problem: problem
+                })
+            });
+            const result = await res.json();
+            if (result.success) {
+                alert(result.message);
+                const modalEl = document.getElementById('bookingModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                window.location.href = '/appointments';
+            } else {
+                alert(result.message);
+                if (res.status === 401) window.location.href = '/login';
+            }
+        } catch (e) {
+            alert('Failed to connect to server.');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = originalText;
+        }
+    });
+
+    // --- Communication Logic (WebRTC Camera) ---
+    let localStream = null;
+
+    async function startVideo() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            const video = document.getElementById('localVideo');
+            video.srcObject = localStream;
+            document.getElementById('videoPlaceholder').style.display = 'none';
+        } catch (err) {
+            console.error("Error accessing camera:", err);
+            // Fallback UI or message
+        }
+    }
+
+    function stopVideo() {
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+        const video = document.getElementById('localVideo');
+        if (video) video.srcObject = null;
+        document.getElementById('videoPlaceholder').style.display = 'flex';
+    }
+
+    function startComm(doctorName, type) {
+        const modalEl = document.getElementById('commModal');
+        const commModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        
+        document.getElementById('comm-doctor-name').innerText = 'Connecting...';
+        const cardImg = document.querySelector(`[data-name="${doctorName}"] img`);
+        document.getElementById('comm-doctor-img').src = cardImg ? cardImg.src : '';
+        document.getElementById('comm-doctor-img').classList.add('opacity-50', 'blur-sm');
+        document.querySelector('#commModal .spinner-grow').style.display = 'inline-block';
+        
+        commModal.show();
+        
+        if (type.includes('Video') || type.includes('Emergency')) {
+            startVideo();
+        }
+
+        // Simulate connecting success after 2.5 seconds
+        setTimeout(() => {
+            const spinner = document.querySelector('#commModal .spinner-grow');
+            if (spinner) spinner.style.display = 'none';
+            document.getElementById('comm-doctor-name').innerText = `${doctorName}`;
+            document.querySelector('#video-call-ui p').innerText = "Live encrypted session active";
+            document.getElementById('comm-doctor-img').classList.remove('opacity-50', 'blur-sm');
+        }, 2500);
+    }
+
+    modalEl = document.getElementById('commModal');
+    modalEl.addEventListener('hidden.bs.modal', stopVideo);
+
+    document.querySelectorAll('.btn-video, .btn-call, .btn-emergency').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const type = btn.classList.contains('btn-video') ? 'Video Call' : 
+                         btn.classList.contains('btn-call') ? 'Voice Call' : 'Emergency Consultation';
+            startComm(btn.dataset.doctor, type);
+        });
+    });
+
+    document.querySelectorAll('.btn-chat').forEach(btn => {
+        btn.addEventListener('click', () => {
+            alert(`Opening chat with ${btn.dataset.doctor}... (Simulated)`);
+            // Existing chatbot integration could go here
+        });
+    });
+
+    // --- Location Simulation ---
+    if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            document.getElementById('current-location-text').innerText = `Near Sector 44, Gurgaon (Within 1.2km)`;
+        }, () => {
+            document.getElementById('current-location-text').innerText = "Location detected: New Delhi, India";
+        });
+    }
+});
+</script>
+{% endblock %}

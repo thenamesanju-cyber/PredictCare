@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row align-items-start">
+        <!-- Feedback Submission Form -->
+        <div class="col-lg-5 mb-5" data-scroll="fade-right">
+            <div class="glass-container p-4 border-0 shadow-lg">
+                <h3 class="fw-bold mb-3 text-primary"><i class="fa-solid fa-pen-to-square me-2"
+                        aria-hidden="true"></i>Give Feedback</h3>
+                <p class="text-muted small mb-4">Your reviews help us improve our AI healthcare services for everyone.
+                </p>
+
+                <form action="/feedback" method="POST" id="feedback-form">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">How would you rate us?</label>
+                        <div class="star-rating d-flex gap-2 fs-3 text-warning" role="group" aria-label="Star rating">
+                            <input type="radio" name="rating" value="5" id="star5" hidden required>
+                            <label for="star5" class="fa-solid fa-star cursor-pointer" title="5 stars"
+                                aria-label="5 stars"></label>
+
+                            <input type="radio" name="rating" value="4" id="star4" hidden>
+                            <label for="star4" class="fa-solid fa-star cursor-pointer" title="4 stars"
+                                aria-label="4 stars"></label>
+
+                            <input type="radio" name="rating" value="3" id="star3" hidden>
+                            <label for="star3" class="fa-solid fa-star cursor-pointer" title="3 stars"
+                                aria-label="3 stars"></label>
+
+                            <input type="radio" name="rating" value="2" id="star2" hidden>
+                            <label for="star2" class="fa-solid fa-star cursor-pointer" title="2 stars"
+                                aria-label="2 stars"></label>
+
+                            <input type="radio" name="rating" value="1" id="star1" hidden>
+                            <label for="star1" class="fa-solid fa-star cursor-pointer" title="1 star"
+                                aria-label="1 star"></label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="message" class="form-label fw-bold">Your Message</label>
+                        <textarea class="form-control rounded-4 border-0 bg-light p-3" id="message" name="message"
+                            rows="4" placeholder="Tell us about your experience..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow"
+                        id="feedback-submit-btn">
+                        Submit Review <i class="fa-solid fa-paper-plane ms-2" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Feedback Display List -->
+        <div class="col-lg-7" data-scroll="fade-left">
+            <h3 class="fw-bold mb-4 text-dark"><i class="fa-solid fa-users-viewfinder me-2 text-success"
+                    aria-hidden="true"></i>Community
+                Reviews</h3>
+
+            <div class="feedback-list">
+                {% for f in feedbacks %}
+                <div class="glass-container p-4 border-0 mb-4 shadow-sm stagger-item" data-scroll="fade-up">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0 text-dark">{{ f.username }}</h6>
+                        <span class="text-muted x-small">{{ f.created_at.strftime('%d %b %Y, %H:%M') if f.created_at
+                            else 'N/A' }}</span>
+                    </div>
+                    <div class="text-warning mb-2 small" aria-label="{{ f.rating }} out of 5 stars">
+                        {% for i in range(f.rating) %}<i class="fa-solid fa-star" aria-hidden="true"></i>{% endfor %}
+                        {% for i in range(5 - f.rating) %}<i class="fa-regular fa-star text-secondary opacity-25"
+                            aria-hidden="true"></i>{%
+                        endfor %}
+                    </div>
+                    <p class="text-secondary mb-0 fst-italic">"{{ f.message }}"</p>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted glass-container border-0" data-scroll="zoom-in">
+                    <i class="fa-solid fa-comments fa-3x mb-3 opacity-25" aria-hidden="true"></i>
+                    <p>No reviews yet. Be the first to share your experience!</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .star-rating label {
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        cursor: pointer;
+        color: #dee2e6;
+    }
+
+    .star-rating input:checked~label,
+    .star-rating label:hover,
+    .star-rating label:hover~label {
+        color: #ffc107;
+    }
+
+    /* Reverse the display for the peer selector logic */
+    .star-rating {
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+    }
+
+    .star-rating input:checked+label {
+        color: #ffc107;
+    }
+
+    .star-rating input:checked+label~label {
+        color: #ffc107;
+    }
+
+    .x-small {
+        font-size: 0.75rem;
+    }
+
+    /* Submit button success state */
+    #feedback-submit-btn.submitted {
+        background: linear-gradient(135deg, #059669, #34d399) !important;
+        pointer-events: none;
+    }
+</style>
+
+<script>
+    // Feedback form submit effect
+    const feedbackForm = document.getElementById('feedback-form');
+    if (feedbackForm) {
+        feedbackForm.addEventListener('submit', function () {
+            const btn = document.getElementById('feedback-submit-btn');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-check me-2 form-success-icon"></i>Submitting...';
+                btn.classList.add('submitted');
+            }
+        });
+    }
+</script>
+{% endblock %}

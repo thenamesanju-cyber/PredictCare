@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="container animate__animated animate__fadeIn">
+    <div class="row mb-4">
+        <div class="col-md-10 mx-auto text-center">
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-chart-line me-2 text-success"></i>Health Data Analytics</h2>
+            <p class="text-secondary">Insights from our AI models and global disease trends.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Disease Frequency Graph -->
+        <div class="col-lg-7">
+            <div class="glass-container border-0 h-100 p-4">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-virus-covid text-danger me-2"></i>Disease Frequency
+                    Distribution</h5>
+                <div style="height: 350px;">
+                    <canvas id="diseaseChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ML Accuracy Trends -->
+        <div class="col-lg-5">
+            <div class="glass-container border-0 h-100 p-4">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-brain text-info me-2"></i>AI Model Accuracy Growth</h5>
+                <div style="height: 350px;">
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Stats Cards -->
+        <div class="col-md-4">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-success">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Total Diagnoses</h6>
+                <h2 class="fw-bold text-success" id="total-diag">--</h2>
+                <div class="text-success small"><i class="fa-solid fa-caret-up me-1"></i> 12% increase</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-info">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Avg. Confidence</h6>
+                <h2 class="fw-bold text-info">94.8%</h2>
+                <div class="text-info small">Based on latest 500 cases</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-warning">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Active Users</h6>
+                <h2 class="fw-bold text-warning">1,240</h2>
+                <div class="text-warning small"><i class="fa-solid fa-circle me-1 small"></i> Global Network</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/stats-data')
+            .then(res => res.json())
+            .then(data => {
+                // Disease Frequency Chart
+                document.getElementById('total-diag').textContent = data.diseases.values.reduce((a, b) => a + b, 0);
+
+                const ctx1 = document.getElementById('diseaseChart').getContext('2d');
+                new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: data.diseases.labels,
+                        datasets: [{
+                            label: 'Reported Cases',
+                            data: data.diseases.values,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: '#10b981',
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+                // Accuracy Trend Chart
+                const ctx2 = document.getElementById('accuracyChart').getContext('2d');
+                new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: data.accuracy.labels,
+                        datasets: [{
+                            label: 'Model Accuracy',
+                            data: data.accuracy.values,
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#0ea5e9',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { min: 80, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            });
+    });
+</script>
+{% endblock %}

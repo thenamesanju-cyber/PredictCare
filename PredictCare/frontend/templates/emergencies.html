@@ -1,0 +1,563 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    :root {
+        --emergency-red: #ef4444;
+        --emergency-dark: #7f1d1d;
+        --emergency-glow: rgba(239, 68, 68, 0.4);
+    }
+
+    body {
+        background-color: #050505;
+        color: #fff;
+    }
+
+    .emergency-header {
+        background: linear-gradient(180deg, rgba(239, 68, 68, 0.15) 0%, transparent 100%);
+        padding: 6rem 0 4rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .emergency-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--emergency-red);
+        box-shadow: 0 0 20px var(--emergency-red);
+        animation: pulse-border 2s infinite;
+    }
+
+    @keyframes pulse-border {
+        0%, 100% { opacity: 0.5; }
+        50% { opacity: 1; }
+    }
+
+    .emergency-title {
+        font-size: 4rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: -2px;
+        color: #fff;
+        text-shadow: 0 0 30px var(--emergency-glow);
+    }
+
+    .dial-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 2.5rem;
+        text-align: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        height: 100%;
+    }
+
+    .dial-card:hover {
+        background: rgba(239, 68, 68, 0.1);
+        border-color: var(--emergency-red);
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(239, 68, 68, 0.2);
+    }
+
+    .dial-number {
+        font-size: 3.5rem;
+        font-weight: 900;
+        color: var(--emergency-red);
+        margin-bottom: 0.5rem;
+        font-family: 'Courier New', Courier, monospace;
+    }
+
+    .first-aid-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        overflow: hidden;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+
+    .first-aid-card:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .first-aid-card .card-header {
+        background: transparent;
+        padding: 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .first-aid-icon {
+        width: 50px;
+        height: 50px;
+        background: rgba(239, 68, 68, 0.1);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--emergency-red);
+        font-size: 1.5rem;
+    }
+
+    .hospital-card {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sos-pulse-btn {
+        width: 120px;
+        height: 120px;
+        background: var(--emergency-red);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 900;
+        font-size: 1.5rem;
+        border: none;
+        position: relative;
+        cursor: pointer;
+        margin: 4rem auto;
+    }
+
+    .sos-pulse-btn::after {
+        content: '';
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 2px solid var(--emergency-red);
+        animation: pulse-ring 2s infinite;
+    }
+
+    @keyframes pulse-ring {
+        0% { transform: scale(1); opacity: 0.8; }
+        100% { transform: scale(2); opacity: 0; }
+    }
+
+    .floating-siren {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: var(--emergency-red);
+        color: #fff;
+        padding: 10px 20px;
+        border-radius: 50px;
+        font-weight: bold;
+        box-shadow: 0 0 20px var(--emergency-red);
+        animation: blink 0.5s infinite alternate;
+    }
+
+    @keyframes blink {
+        from { opacity: 0.5; }
+        to { opacity: 1; }
+    }
+</style>
+
+<div class="floating-siren">
+    <i class="fa-solid fa-lightbulb-on me-2"></i> EMERGENCY MODE ACTIVE
+</div>
+
+<div class="emergency-header reveal">
+    <div class="container">
+        <h1 class="emergency-title">Emergency Response Center</h1>
+        <p class="fs-5 text-secondary">Immediate assistance and critical care information at your fingertips.</p>
+        
+        <button class="sos-pulse-btn" id="main-sos-btn">
+            SOS
+        </button>
+        <p class="text-danger fw-bold">Tap to send immediate location alert</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <!-- Quick Dial Numbers -->
+    <div class="row g-4 mb-5 reveal">
+        <div class="col-md-3">
+            <a href="tel:102" class="dial-card">
+                <div class="dial-number">102</div>
+                <h4 class="fw-bold">Ambulance</h4>
+                <p class="small text-secondary mb-0">Medical Emergencies</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="tel:100" class="dial-card">
+                <div class="dial-number">100</div>
+                <h4 class="fw-bold">Police</h4>
+                <p class="small text-secondary mb-0">Security & Protection</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="tel:101" class="dial-card">
+                <div class="dial-number">101</div>
+                <h4 class="fw-bold">Fire</h4>
+                <p class="small text-secondary mb-0">Fire & Rescue Services</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="tel:112" class="dial-card">
+                <div class="dial-number">112</div>
+                <h4 class="fw-bold">Emergency</h4>
+                <p class="small text-secondary mb-0">Universal Helpline</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <!-- First Aid Guides -->
+        <div class="col-lg-8">
+            <h2 class="fw-bold mb-4 d-flex align-items-center gap-3">
+                <i class="fa-solid fa-kit-medical text-danger"></i> First Aid Guides
+            </h2>
+            
+            <div class="accordion accordion-flush" id="firstAidAccordion">
+                <!-- Cardiac Arrest -->
+                <div class="first-aid-card mb-3">
+                    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                        <div class="first-aid-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                        <h4 class="mb-0 fw-bold">Cardiac Arrest / Heart Attack</h4>
+                    </div>
+                    <div id="collapseOne" class="collapse show" data-bs-parent="#firstAidAccordion">
+                        <div class="p-4 pt-0">
+                            <ol class="text-secondary">
+                                <li>Call <span class="text-danger fw-bold">102</span> immediately.</li>
+                                <li>Check for responsiveness and breathing.</li>
+                                <li>If unresponsive, start <span class="text-white fw-bold">CPR</span> (Push hard and fast in center of chest).</li>
+                                <li>Use an <span class="text-white fw-bold">AED</span> if available.</li>
+                                <li>Keep the person calm if they are conscious.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Choking -->
+                <div class="first-aid-card mb-3">
+                    <div class="card-header collapsed" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                        <div class="first-aid-icon"><i class="fa-solid fa-head-side-mask"></i></div>
+                        <h4 class="mb-0 fw-bold">Choking (Heimlich Maneuver)</h4>
+                    </div>
+                    <div id="collapseTwo" class="collapse" data-bs-parent="#firstAidAccordion">
+                        <div class="p-4 pt-0">
+                            <ol class="text-secondary">
+                                <li>Stand behind the person and wrap arms around their waist.</li>
+                                <li>Make a fist and place it just above the navel.</li>
+                                <li>Grasp fist with other hand and perform quick, upward thrusts.</li>
+                                <li>Repeat until the object is forced out or person becomes unconscious.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Severe Bleeding -->
+                <div class="first-aid-card mb-3">
+                    <div class="card-header collapsed" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                        <div class="first-aid-icon"><i class="fa-solid fa-droplet"></i></div>
+                        <h4 class="mb-0 fw-bold">Severe Bleeding</h4>
+                    </div>
+                    <div id="collapseThree" class="collapse" data-bs-parent="#firstAidAccordion">
+                        <div class="p-4 pt-0">
+                            <ol class="text-secondary">
+                                <li>Apply direct pressure with a clean cloth or bandage.</li>
+                                <li>Maintain pressure until bleeding stops.</li>
+                                <li>If blood soaks through, add more bandages on top.</li>
+                                <li>Elevate the wound above heart level if possible.</li>
+                                <li>Do not remove the original bandage.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unconsciousness -->
+                <div class="first-aid-card mb-3">
+                    <div class="card-header collapsed" data-bs-toggle="collapse" data-bs-target="#collapseFour">
+                        <div class="first-aid-icon"><i class="fa-solid fa-user-slash"></i></div>
+                        <h4 class="mb-0 fw-bold">Fainting / Unconsciousness</h4>
+                    </div>
+                    <div id="collapseFour" class="collapse" data-bs-parent="#firstAidAccordion">
+                        <div class="p-4 pt-0">
+                            <ol class="text-secondary">
+                                <li>Lay the person on their back.</li>
+                                <li>Elevate their legs about 12 inches.</li>
+                                <li>Loosen restrictive clothing (collars, belts).</li>
+                                <li>Check for breathing and airway blockages.</li>
+                                <li>Turn them to their side if they vomit.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nearby Hospitals -->
+        <div class="col-lg-4">
+            <h2 class="fw-bold mb-4 d-flex align-items-center gap-3">
+                <i class="fa-solid fa-hospital text-danger"></i> Nearby Hospitals
+            </h2>
+            
+            <div class="hospital-card">
+                <div>
+                    <h5 class="fw-bold mb-1">City Care General</h5>
+                    <p class="small text-secondary mb-0">0.8 km • 24/7 ER Active</p>
+                </div>
+                <a href="tel:5550123" class="btn btn-sm btn-outline-danger rounded-pill px-3">Call</a>
+            </div>
+
+            <div class="hospital-card">
+                <div>
+                    <h5 class="fw-bold mb-1">St. Mary Medical</h5>
+                    <p class="small text-secondary mb-0">2.4 km • Specialized Trauma</p>
+                </div>
+                <a href="tel:5550124" class="btn btn-sm btn-outline-danger rounded-pill px-3">Call</a>
+            </div>
+
+            <div class="hospital-card">
+                <div>
+                    <h5 class="fw-bold mb-1">Metro Heart Institute</h5>
+                    <p class="small text-secondary mb-0">3.5 km • Cardiac Emergency</p>
+                </div>
+                <a href="tel:5550125" class="btn btn-sm btn-outline-danger rounded-pill px-3">Call</a>
+            </div>
+
+            <div class="card bg-danger bg-opacity-10 border-danger border-opacity-20 rounded-4 p-4 mt-4">
+                <h5 class="fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Notice</h5>
+                <p class="small text-secondary mb-0">Real-time hospital availability is currently estimated. Please call ahead if possible.</p>
+            </div>
+        </div>
+
+        <!-- Nearby Doctors Finder (Integrated) -->
+        <div class="col-lg-12 mt-5">
+            <div class="d-flex justify-content-between align-items-end mb-4">
+                <div>
+                    <h2 class="fw-bold mb-0 d-flex align-items-center gap-3">
+                        <i class="fa-solid fa-map-location-dot text-danger"></i> Nearby Doctor Finder
+                    </h2>
+                    <p class="text-secondary mt-2 mb-0" id="user-location-text">Detecting your location for closest assistance...</p>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-outline-light dropdown-toggle rounded-pill px-4" type="button" id="categoryFilter" data-bs-toggle="dropdown">
+                        Filter by Category
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark">
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('All')">All Categories</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('General Physician')">General Physician</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('Cardiologist')">Cardiologist</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('Neurologist')">Neurologist</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('Pediatrician')">Pediatrician</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterDoctors('Orthopedic')">Orthopedic</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="row g-4" id="doctor-list">
+                <!-- Doctor Cards will be injected here -->
+                <div class="col-12 text-center py-5">
+                    <div class="spinner-border text-danger" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Booking Modal -->
+<div class="modal fade" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-danger text-white border-0 py-3">
+                <h5 class="modal-title fw-bold">Book Emergency Consultation</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <img id="modal-doc-img" src="" class="rounded-circle" style="width: 60px; height: 60px; object-fit: cover;">
+                    <div>
+                        <h5 class="fw-bold mb-0" id="modal-doc-name">Dr. Name</h5>
+                        <p class="small text-secondary mb-0" id="modal-doc-cat">Category</p>
+                    </div>
+                </div>
+                
+                <form id="booking-form">
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Patient Name</label>
+                        <input type="text" class="form-control bg-black border-secondary text-white" id="patient-name" placeholder="Full Name" required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-secondary">Date</label>
+                            <input type="date" class="form-control bg-black border-secondary text-white" id="booking-date" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-secondary">Available Slots</label>
+                            <select class="form-select bg-black border-secondary text-white" id="booking-slot" required>
+                                <!-- Slots injected here -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small text-secondary">Emergency Description</label>
+                        <textarea class="form-control bg-black border-secondary text-white" id="problem-desc" rows="3" placeholder="Describe symptoms or emergency..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100 py-3 rounded-pill fw-bold">CONFIRM BOOKING</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Doctor Loading & Filtering
+    async function fetchDoctors(category = 'All') {
+        const list = document.getElementById('doctor-list');
+        list.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border text-danger"></div></div>';
+        
+        try {
+            const resp = await fetch(`/api/doctors?category=${category}`);
+            const data = await resp.json();
+            
+            if (data.doctors.length === 0) {
+                list.innerHTML = '<div class="col-12 text-center py-5 text-secondary">No doctors found in this category.</div>';
+                return;
+            }
+            
+            list.innerHTML = data.doctors.map(doc => `
+                <div class="col-md-4">
+                    <div class="dial-card p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <img src="${doc.image}" class="rounded-4" style="width: 80px; height: 80px; object-fit: cover;">
+                            <span class="badge ${doc.status === 'Online' ? 'bg-success' : 'bg-secondary'} rounded-pill">${doc.status}</span>
+                        </div>
+                        <h4 class="fw-bold mb-1">${doc.name}</h4>
+                        <p class="text-danger small fw-bold mb-2">${doc.category}</p>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-secondary small">
+                            <i class="fa-solid fa-location-dot"></i> ${doc.distance} away
+                            <span class="mx-1">•</span>
+                            <i class="fa-solid fa-star text-warning"></i> ${doc.rating}
+                        </div>
+                        <p class="small text-secondary mb-4 line-clamp-2">${doc.suggestions}</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-danger flex-grow-1 rounded-pill py-2 fw-bold" onclick="openBooking('${doc.name}', '${doc.category}', '${doc.image}', '${doc.slots.join(',')}')">
+                                <i class="fa-solid fa-calendar-check me-2"></i>Book
+                            </button>
+                            <a href="/video-consultation/${encodeURIComponent(doc.name)}" class="btn btn-outline-light rounded-circle p-2" style="width: 42px; height: 42px;">
+                                <i class="fa-solid fa-video"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        } catch(e) { 
+            console.error(e); 
+            list.innerHTML = '<div class="col-12 text-center py-5 text-danger">Failed to load doctors. Please ensure the server is running.</div>';
+        }
+    }
+
+    function filterDoctors(cat) {
+        document.getElementById('categoryFilter').innerText = cat === 'All' ? 'Filter by Category' : cat;
+        fetchDoctors(cat);
+    }
+
+    // Booking Logic
+    let currentDoc = {};
+    function openBooking(name, cat, img, slotsStr) {
+        currentDoc = { name, cat, img, slots: slotsStr.split(',') };
+        document.getElementById('modal-doc-name').innerText = name;
+        document.getElementById('modal-doc-cat').innerText = cat;
+        document.getElementById('modal-doc-img').src = img;
+        
+        const slotSelect = document.getElementById('booking-slot');
+        slotSelect.innerHTML = currentDoc.slots.map(s => `<option value="${s}">${s}</option>`).join('');
+        
+        // Set today's date as default
+        document.getElementById('booking-date').valueAsDate = new Date();
+        
+        new bootstrap.Modal(document.getElementById('bookingModal')).show();
+    }
+
+    document.getElementById('booking-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>CONFIRMING...';
+        
+        const payload = {
+            doctor_name: currentDoc.name,
+            patient_name: document.getElementById('patient-name').value,
+            date: document.getElementById('booking-date').value,
+            slot: document.getElementById('booking-slot').value,
+            problem: document.getElementById('problem-desc').value
+        };
+
+        try {
+            const resp = await fetch('/api/book-appointment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data.success) {
+                alert("✅ Appointment Confirmed! You can view it in your My Appointments history.");
+                bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();
+            } else {
+                alert(data.message || "Error booking appointment.");
+            }
+        } catch(e) { alert("Server error. Please try again."); }
+        btn.disabled = false;
+        btn.innerHTML = 'CONFIRM BOOKING';
+    };
+
+    // Location Detection
+    function detectUserLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    document.getElementById('user-location-text').innerHTML = 
+                        `<i class="fa-solid fa-circle-check text-success"></i> Location Sync: Gurgaon, Sector 44 (Near your current coordinates)`;
+                },
+                () => {
+                    document.getElementById('user-location-text').innerText = "Location access denied. Using default city center.";
+                }
+            );
+        }
+    }
+
+    // SOS Trigger
+    document.getElementById('main-sos-btn').addEventListener('click', function() {
+        this.disabled = true;
+        const originalText = this.innerHTML;
+        this.innerText = 'SENT';
+        this.style.background = '#22c55e';
+        
+        alert("🚨 EMERGENCY ALERT SENT!\n\nYour current location has been broadcasted to emergency services and your registered contacts.\n\nCoordinates: 28.4595° N, 77.0266° E\nStatus: Active Tracking");
+        
+        setTimeout(() => {
+            this.disabled = false;
+            this.innerHTML = originalText;
+            this.style.background = '';
+        }, 5000);
+    });
+
+    window.onload = () => {
+        fetchDoctors();
+        detectUserLocation();
+    };
+</script>
+
+{% endblock %}

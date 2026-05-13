@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; margin-bottom: 3rem; }
+    .vit-card { 
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); 
+        padding: 1.5rem; border-radius: 20px; transition: 0.3s;
+    }
+    .vit-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+    .vit-val { font-size: 1.8rem; font-weight: 800; color: #fff; margin: 0.3rem 0; }
+    .vit-label { font-size: 0.7rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
+    
+    .chart-box { 
+        background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 24px; padding: 1.5rem; margin-bottom: 2rem;
+    }
+    .bmi-badge { padding: 4px 12px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; }
+    .bmi-normal { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .bmi-warning { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .bmi-danger { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .btn-save-vit {
+        background: var(--primary); color: #020617; font-weight: 800;
+        border: none; padding: 1rem; border-radius: 12px; width: 100%;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="display-6 fw-bold text-white mb-1"><i class="fa-solid fa-heart-circle-check me-2 text-success"></i>Full Health Monitoring</h1>
+            <p class="text-secondary mb-0">Multisystem clinical tracking and diagnostic logs.</p>
+        </div>
+        <button class="btn btn-success rounded-pill px-4 shadow-lg" data-bs-toggle="modal" data-bs-target="#updateVitalsModal">
+            <i class="fa-solid fa-plus me-2"></i>ADD NEW VITALS
+        </button>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="vitals-grid">
+        <div class="vit-card">
+            <div class="vit-label">Heart Rate</div>
+            <div class="vit-val" id="last-hr">--</div>
+            <div class="small text-secondary">BPM</div>
+        </div>
+        <div class="vit-card">
+            <div class="vit-label">BP (Sys/Dia)</div>
+            <div class="vit-val" id="last-bp">--/--</div>
+            <div class="small text-secondary">mmHg</div>
+        </div>
+        <div class="vit-card">
+            <div class="vit-label">Oxygen (SpO2)</div>
+            <div class="vit-val" id="last-spo2">--</div>
+            <div class="small text-secondary">Percent (%)</div>
+        </div>
+        <div class="vit-card">
+            <div class="vit-label">Body Temp</div>
+            <div class="vit-val" id="last-temp">--</div>
+            <div class="small text-secondary">Celsius (°C)</div>
+        </div>
+        <div class="vit-card">
+            <div class="vit-label">Glucose</div>
+            <div class="vit-val" id="last-glucose">--</div>
+            <div class="small text-secondary">mg/dL</div>
+        </div>
+        <div class="vit-card">
+            <div class="vit-label">Weight/BMI</div>
+            <div class="vit-val" id="last-bmi">--</div>
+            <span id="bmi-status" class="bmi-badge bmi-normal">N/A</span>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="chart-box">
+                <h6 class="fw-bold mb-3"><i class="fa-solid fa-weight-scale me-2"></i>Weight & BMI</h6>
+                <canvas id="compositionChart" height="250"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box">
+                <h6 class="fw-bold mb-3"><i class="fa-solid fa-waveform-path me-2"></i>Heart Rate & BP</h6>
+                <canvas id="cardioChart" height="250"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box">
+                <h6 class="fw-bold mb-3"><i class="fa-solid fa-vial me-2"></i>Other Vitals</h6>
+                <canvas id="vitalSignChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Log -->
+    <div class="chart-box overflow-hidden">
+        <h5 class="fw-bold mb-4">Multisystem History Log</h5>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0 small">
+                <thead class="text-secondary opacity-50">
+                    <tr>
+                        <th>Date</th>
+                        <th>HR/BP</th>
+                        <th>Oxygen/Temp</th>
+                        <th>Glucose</th>
+                        <th>Weight/BMI</th>
+                        <th>Steps/Sleep</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="vitals-table-body">
+                    <!-- Loaded via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Input Modal -->
+<div class="modal fade" id="updateVitalsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-0 rounded-4">
+            <div class="modal-header border-0 p-4 pb-0">
+                <h5 class="modal-title fw-bold text-white">Clinical Parameter Entry</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="vitalsForm">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Heart Rate (BPM)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-hr" placeholder="72" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-secondary">BP (Sys)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-sys" placeholder="120" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small text-secondary">BP (Dia)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-dia" placeholder="80" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Oxygen (SpO2 %)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-spo2" placeholder="98" required>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Temperature (°C)</label>
+                            <input type="number" step="0.1" class="form-control bg-black border-secondary text-white" id="ipt-temp" placeholder="36.5" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Blood Glucose (mg/dL)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-glucose" placeholder="100" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Daily Steps</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-steps" placeholder="6000" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Weight (KG)</label>
+                            <input type="number" step="0.1" class="form-control bg-black border-secondary text-white" id="ipt-weight" placeholder="70.5" required oninput="calcBMI()">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Height (CM)</label>
+                            <input type="number" class="form-control bg-black border-secondary text-white" id="ipt-height" placeholder="175" required oninput="calcBMI()">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Calculated BMI</label>
+                            <div id="modal-bmi" class="form-control bg-dark border-secondary text-white-50">--</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Sleep (Hours)</label>
+                            <input type="number" step="0.5" class="form-control bg-black border-secondary text-white" id="ipt-sleep" placeholder="7.5" required>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+                        <button type="submit" class="btn-save-vit shadow-lg"><i class="fa-solid fa-cloud-arrow-up me-2"></i>SECURE SAVE TO RECORDS</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let c1, c2, c3;
+    let healthHistory = [];
+    let currentEditId = null;
+
+    function calcBMI() {
+        const w = parseFloat(document.getElementById('ipt-weight').value);
+        const h = parseFloat(document.getElementById('ipt-height').value) / 100;
+        const bmiDiv = document.getElementById('modal-bmi');
+        if (w && h) {
+            const bmi = (w / (h * h)).toFixed(1);
+            bmiDiv.innerText = bmi;
+            bmiDiv.className = "form-control bg-dark border-secondary " + (bmi < 18.5 ? "text-warning" : (bmi < 25 ? "text-success" : "text-danger"));
+        } else {
+            bmiDiv.innerText = "--";
+        }
+    }
+
+    async function loadVitals() {
+        const resp = await fetch('/api/health/history');
+        const data = await resp.json();
+        const history = data.history;
+        healthHistory = history;
+
+        if (history.length > 0) {
+            const l = history[history.length - 1];
+            document.getElementById('last-hr').innerText = l.heart_rate;
+            document.getElementById('last-bp').innerText = l.bp;
+            document.getElementById('last-spo2').innerText = `${l.spo2}%`;
+            document.getElementById('last-temp').innerText = `${l.temp}°C`;
+            document.getElementById('last-glucose').innerText = l.glucose;
+            document.getElementById('last-bmi').innerText = l.bmi;
+            
+            const bS = document.getElementById('bmi-status');
+            bS.innerText = l.bmi < 18.5 ? "Underweight" : (l.bmi < 25 ? "Normal" : (l.bmi < 30 ? "Overweight" : "Obese"));
+            bS.className = "bmi-badge " + (l.bmi < 18.5 ? "bmi-warning" : (l.bmi < 25 ? "bmi-normal" : "bmi-danger"));
+
+            updateCharts(history);
+            renderTable(history);
+        }
+    }
+
+    function updateCharts(history) {
+        const labs = history.map(h => h.date);
+        
+        if (c1) c1.destroy();
+        c1 = new Chart(document.getElementById('compositionChart'), {
+            type: 'line',
+            data: { labels: labs, datasets: [
+                { label: 'Weight (kg)', data: history.map(h => h.weight), borderColor: '#f59e0b', tension: 0.4, yAxisID: 'y' },
+                { label: 'BMI', data: history.map(h => h.bmi), borderColor: '#8b5cf6', tension: 0.4, yAxisID: 'y1' }
+            ]},
+            options: { 
+                plugins: { legend: { labels: { color: "#94a3b8" } } },
+                scales: { 
+                    y: { type: 'linear', position: 'left', grid: { color: "rgba(255,255,255,0.05)" } },
+                    y1: { type: 'linear', position: 'right', grid: { display: false } }
+                }
+            }
+        });
+
+        if (c2) c2.destroy();
+        c2 = new Chart(document.getElementById('cardioChart'), {
+            type: 'line',
+            data: { labels: labs, datasets: [
+                { label: 'Heart Rate', data: history.map(h => h.heart_rate), borderColor: '#10b981', tension: 0.4 },
+                { label: 'Systolic BP', data: history.map(h => h.bp_sys), borderColor: '#3b82f6', tension: 0.4 }
+            ]},
+            options: { plugins: { legend: { labels: { color: "#94a3b8" } } }, scales: { y: { grid: { color: "rgba(255,255,255,0.05)" } } } }
+        });
+
+        if (c3) c3.destroy();
+        c3 = new Chart(document.getElementById('vitalSignChart'), {
+            type: 'bar',
+            data: { labels: labs, datasets: [
+                { label: 'Glucose', data: history.map(h => h.glucose), backgroundColor: 'rgba(239, 68, 68, 0.4)' },
+                { label: 'SpO2 %', data: history.map(h => h.spo2), backgroundColor: 'rgba(16, 185, 129, 0.4)' }
+            ]},
+            options: { plugins: { legend: { labels: { color: "#94a3b8" } } } }
+        });
+    }
+
+    function renderTable(history) {
+        const tb = document.getElementById('vitals-table-body');
+        tb.innerHTML = [...history].reverse().map(h => `
+            <tr>
+                <td>${h.date}</td>
+                <td class="text-white">${h.heart_rate} bpm / ${h.bp}</td>
+                <td>${h.spo2}% / ${h.temp}°C</td>
+                <td class="text-info">${h.glucose} mg/dL</td>
+                <td>${h.weight}kg (BMI: ${h.bmi})</td>
+                <td>${h.steps} steps / ${h.sleep} hrs</td>
+                <td>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-link text-primary p-0 border-0" onclick="editVital('${h.id}')" title="Edit Record">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button class="btn btn-link text-danger p-0 border-0" onclick="deleteVital('${h.id}')" title="Delete Record">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function editVital(id) {
+        const h = healthHistory.find(x => x.id === id);
+        if(!h) return;
+        
+        currentEditId = id;
+        document.getElementById('ipt-hr').value = h.heart_rate;
+        document.getElementById('ipt-sys').value = h.bp_sys;
+        document.getElementById('ipt-dia').value = h.bp.split('/')[1];
+        document.getElementById('ipt-spo2').value = h.spo2;
+        document.getElementById('ipt-temp').value = h.temp;
+        document.getElementById('ipt-glucose').value = h.glucose;
+        document.getElementById('ipt-weight').value = h.weight;
+        document.getElementById('ipt-height').value = h.height || "";
+        document.getElementById('ipt-steps').value = h.steps;
+        document.getElementById('ipt-sleep').value = h.sleep;
+        
+        calcBMI();
+        
+        document.querySelector('#updateVitalsModal .modal-title').innerText = "Edit Health Record";
+        const modal = new bootstrap.Modal(document.getElementById('updateVitalsModal'));
+        modal.show();
+    }
+
+    document.getElementById('vitalsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            id: currentEditId,
+            heart_rate: document.getElementById('ipt-hr').value,
+            bp_sys: document.getElementById('ipt-sys').value,
+            bp_dia: document.getElementById('ipt-dia').value,
+            spo2: document.getElementById('ipt-spo2').value,
+            temp: document.getElementById('ipt-temp').value,
+            glucose: document.getElementById('ipt-glucose').value,
+            weight: document.getElementById('ipt-weight').value,
+            height: document.getElementById('ipt-height').value,
+            steps: document.getElementById('ipt-steps').value,
+            sleep: document.getElementById('ipt-sleep').value
+        };
+
+        const endpoint = currentEditId ? '/api/health/edit' : '/api/health/update';
+        const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (resp.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('updateVitalsModal')).hide();
+            currentEditId = null;
+            document.querySelector('#updateVitalsModal .modal-title').innerText = "Clinical Parameter Entry";
+            document.getElementById('vitalsForm').reset();
+            loadVitals();
+        }
+    });
+
+    async function deleteVital(id) {
+        if (!confirm('Are you sure you want to delete this vital record?')) return;
+        
+        const resp = await fetch('/api/vitals/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        
+        if (resp.ok) {
+            loadVitals();
+        }
+    }
+
+    loadVitals();
+</script>
+{% endblock %}

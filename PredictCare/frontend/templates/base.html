@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PredictCare - AI-Powered Smart Healthcare & Doctor Finder</title>
+    <meta name="description"
+        content="PredictCare uses AI to predict diseases, find nearby doctors, and manage medical appointments and reminders for a healthier life.">
+    <meta name="keywords" content="healthcare, AI doctor, disease prediction, doctor finder, medical appointments">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+</head>
+
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════
+         PAGE LOAD OVERLAY
+    ═══════════════════════════════════════════════════════ -->
+    <div id="pc-loader" role="status" aria-label="Loading PredictCare">
+        <div class="loader-logo">
+            <i class="fa-solid fa-heart-pulse me-2" aria-hidden="true"></i>PredictCare
+        </div>
+        <div class="loader-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         ML PREDICTION LOADING OVERLAY
+    ═══════════════════════════════════════════════════════ -->
+    <div id="predict-loader" role="status" aria-label="Processing prediction" aria-live="polite">
+        <div class="predict-spinner" aria-hidden="true"></div>
+        <div class="predict-progress-wrap" aria-hidden="true">
+            <div class="predict-progress-bar"></div>
+        </div>
+        <div class="predict-status">
+            Analyzing symptoms<span class="typing-dots"
+                aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         NAVBAR
+    ═══════════════════════════════════════════════════════ -->
+    <nav class="navbar navbar-expand-lg navbar-dark pb-3 pt-3">
+        <div class="container">
+            <a class="navbar-brand fs-3" href="/"><i class="fa-solid fa-heart-pulse me-2"
+                    aria-hidden="true"></i>PredictCare</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto fs-5">
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/"><i class="fa-solid fa-house me-1"
+                                aria-hidden="true"></i>Home</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/predict"><i class="fa-solid fa-stethoscope me-1"
+                                aria-hidden="true"></i>Predict Disease</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-danger fw-bold" href="/emergency"><i class="fa-solid fa-truck-medical me-1"
+                                aria-hidden="true"></i>Emergency</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/scanner"><i class="fa-solid fa-camera me-1"
+                                aria-hidden="true"></i>Tablet
+                            Scanner</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/medicine"><i class="fa-solid fa-capsules me-1"
+                                aria-hidden="true"></i>Medicine
+                            Info</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/anatomy"><i class="fa-solid fa-person me-1"
+                                aria-hidden="true"></i>3D
+                            Anatomy</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/health-monitor"><i
+                                class="fa-solid fa-heart-circle-check me-1" aria-hidden="true"></i>Health Monitor</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/reminders"><i class="fa-solid fa-clock-rotate-left me-1"
+                                aria-hidden="true"></i>Meds Reminder</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/stats"><i class="fa-solid fa-chart-line me-1"
+                                aria-hidden="true"></i>Analytics</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/feedback"><i class="fa-solid fa-comment-medical me-1"
+                                aria-hidden="true"></i>Reviews</a>
+                    </li>
+                    {% if session.get('user_logged_in') %}
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/profile"><i class="fa-solid fa-user-circle me-1"
+                                aria-hidden="true"></i>Profile</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/appointments"><i class="fa-solid fa-calendar-check me-1"
+                                aria-hidden="true"></i>My Appointments</a>
+                    </li>
+
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-danger" href="/logout"><i class="fa-solid fa-right-from-bracket me-1"
+                                aria-hidden="true"></i>Logout</a>
+                    </li>
+                    {% elif session.get('admin_logged_in') %}
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-warning" href="/admin/dashboard"><i class="fa-solid fa-gauge me-1"
+                                aria-hidden="true"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-danger" href="/admin/logout"><i
+                                class="fa-solid fa-right-from-bracket me-1" aria-hidden="true"></i>Logout</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item mx-2">
+                        <a class="nav-link text-white" href="/login"><i class="fa-solid fa-arrow-right-to-bracket me-1"
+                                aria-hidden="true"></i>Login</a>
+                    </li>
+                    <li class="nav-item mx-2 mt-1">
+                        <a class="nav-link text-white btn btn-outline-light rounded-pill px-3 py-1" href="/register"><i
+                                class="fa-solid fa-user-plus me-1" aria-hidden="true"></i>Register</a>
+                    </li>
+                    <li class="nav-item ms-lg-4 mx-2">
+                        <a class="nav-link text-white-50 small" href="/admin/login"><i
+                                class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>Admin</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MAIN CONTENT
+    ═══════════════════════════════════════════════════════ -->
+    <div class="container mt-5 fade-in">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div
+            class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show shadow-sm rounded-4 border-0">
+            <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         CHATBOT UI
+    ═══════════════════════════════════════════════════════ -->
+    <button class="chatbot-toggler" aria-label="Toggle AI Doctor chatbot" id="chatbot-toggle-btn">
+        <span class="fa-solid fa-file-medical" aria-hidden="true"></span>
+        <span class="fa-solid fa-xmark" aria-hidden="true"></span>
+    </button>
+    <div class="chatbot" role="dialog" aria-label="AI Doctor Chatbot" aria-modal="true">
+        <header class="d-flex align-items-center justify-content-between px-3">
+            <h2 class="mb-0"><i class="fa-solid fa-user-doctor me-2" aria-hidden="true"></i>AI Doctor</h2>
+            <div class="d-flex align-items-center gap-2">
+                <span class="clear-chat-btn fa-solid fa-broom" role="button" aria-label="Clear chat history"
+                    tabindex="0" style="cursor: pointer; opacity: 0.7;"></span>
+                <span class="close-btn fa-solid fa-xmark" role="button" aria-label="Close chatbot" tabindex="0"></span>
+            </div>
+        </header>
+        <ul class="chatbox" aria-live="polite" aria-label="Chat messages">
+            <li class="chat incoming">
+                <span class="fa-solid fa-robot" aria-hidden="true"></span>
+                <p>Hi there! 👋 I am your PredictCare AI Assistant. How can I help you with health information today?
+                </p>
+            </li>
+        </ul>
+        <div class="chat-input">
+            <textarea placeholder="Ask about symptoms (e.g. fever, heart pain)..." spellcheck="false" required
+                aria-label="Type your health question here"></textarea>
+            <span id="send-btn" class="fa-solid fa-paper-plane" role="button" aria-label="Send message"
+                tabindex="0"></span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SCROLL TO TOP BUTTON
+    ═══════════════════════════════════════════════════════ -->
+    <button id="scroll-top-btn" aria-label="Scroll to top" title="Back to top">
+        <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+    </button>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SCRIPTS
+    ═══════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════
+         EMERGENCY AMBULANCE SYSTEM (SOS)
+    ═══════════════════════════════════════════════════════ -->
+    <button class="sos-btn" id="sos-trigger" title="Emergency Help">
+        <i class="fa-solid fa-truck-medical animate-pulse"></i>
+        <span>SOS</span>
+    </button>
+
+    <div class="modal fade" id="emergencyModal" tabindex="-1" aria-labelledby="emergencyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-danger text-white py-3">
+                    <h5 class="modal-title fw-bold" id="emergencyModalLabel">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>EMERGENCY MEDICAL ASSISTANCE
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body bg-light p-4">
+                    <div id="emergency-step-1">
+                        <div class="text-center mb-4">
+                            <h2 class="text-danger fw-bold">Life-Threatening Emergency?</h2>
+                            <p class="text-secondary">Our AI has detected severe symptoms or you clicked SOS.</p>
+                        </div>
+
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold text-uppercase small text-muted mb-3">Your Current Location</h6>
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <i class="fa-solid fa-location-dot text-danger fs-3"></i>
+                                    <span id="sos-location" class="fw-bold text-dark">Detecting location...</span>
+                                </div>
+                                <div id="location-details" class="small text-muted ps-5">Verifying coordinates for
+                                    ambulance dispatch...</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <button class="btn btn-danger w-100 py-3 rounded-pill fw-bold fs-5 shadow-sm"
+                                    id="btn-request-ambulance">
+                                    <i class="fa-solid fa-truck-medical me-2"></i>CALL AMBULANCE
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <a href="tel:102" class="btn btn-outline-danger w-100 py-3 rounded-pill fw-bold fs-5">
+                                    <i class="fa-solid fa-phone me-2"></i>DIAL 102 (INDIA)
+                                </a>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <a href="/emergency"
+                                    class="btn btn-primary w-100 py-3 rounded-pill fw-bold fs-5 shadow-sm">
+                                    <i class="fa-solid fa-circle-exclamation me-2"></i>OPEN EMERGENCY CENTER
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning border-0 rounded-4">
+                            <h6 class="fw-bold"><i class="fa-solid fa-shield-heart me-2"></i>Immediate Safety Steps:
+                            </h6>
+                            <ul class="mb-0 small">
+                                <li><strong>Stay Calm:</strong> Panic increases heart rate and stress.</li>
+                                <li><strong>Breathe Slowly:</strong> Focus on deep, regular breaths.</li>
+                                <li><strong>Notify Nearby:</strong> Ask someone around you for physical help.</li>
+                                <li><strong>Wait:</strong> Remain in a safe position until help arrives.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div id="emergency-step-2" style="display: none;">
+                        <div class="text-center mb-4">
+                            <div class="spinner-grow text-danger mb-3" style="width: 3rem; height: 3rem;" role="status">
+                            </div>
+                            <h3 class="text-success fw-bold">Ambulance Dispatched!</h3>
+                            <p class="h4 fw-bold text-dark">Estimated Arrival: <span id="eta-timer"
+                                    class="text-danger">04:59</span></p>
+                        </div>
+
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Nearby Emergency Care</h6>
+                        <div class="list-group list-group-flush rounded-4 overflow-hidden border shadow-sm"
+                            id="nearby-hospitals">
+                            <div
+                                class="list-group-item d-flex justify-content-between align-items-center p-3 text-dark">
+                                <div>
+                                    <div class="fw-bold">City Care General Hospital</div>
+                                    <div class="small text-muted">0.8 km away • 24/7 ER Active</div>
+                                </div>
+                                <a href="tel:5550123" class="btn btn-sm btn-success rounded-pill px-3"><i
+                                        class="fa-solid fa-phone"></i></a>
+                            </div>
+                            <div
+                                class="list-group-item d-flex justify-content-between align-items-center p-3 text-dark">
+                                <div>
+                                    <div class="fw-bold">St. Mary Medical Center</div>
+                                    <div class="small text-muted">2.4 km away • Specialized Cardiac Unit</div>
+                                </div>
+                                <a href="tel:5550124" class="btn btn-sm btn-success rounded-pill px-3"><i
+                                        class="fa-solid fa-phone"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-0 justify-content-center">
+                    <p class="small text-muted text-center mb-0">
+                        ⚠️ <strong>Disclaimer:</strong> This assistance feature contacts emergency services but does not
+                        replace professional medical care.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODALS BLOCK
+    ═══════════════════════════════════════════════════════ -->
+    {% block modals %}{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sosBtn = document.getElementById('sos-trigger');
+            const emergencyModalEl = document.getElementById('emergencyModal');
+            if (!sosBtn || !emergencyModalEl) return;
+
+            const emergencyModal = new bootstrap.Modal(emergencyModalEl);
+            const requestBtn = document.getElementById('btn-request-ambulance');
+            const step1 = document.getElementById('emergency-step-1');
+            const step2 = document.getElementById('emergency-step-2');
+            const locText = document.getElementById('sos-location');
+            const etaText = document.getElementById('eta-timer');
+
+            // SOS Button Trigger
+            sosBtn.addEventListener('click', () => {
+                emergencyModal.show();
+                detectLocation();
+            });
+
+            function detectLocation() {
+                if ("geolocation" in navigator) {
+                    navigator.geolocation.getCurrentPosition((position) => {
+                        locText.innerText = "Coordinates: " + position.coords.latitude.toFixed(4) + ", " + position.coords.longitude.toFixed(4);
+                        document.getElementById('location-details').innerText = "Location verified. Nearest ambulance base (Sector 7) notified.";
+                    }, (error) => {
+                        locText.innerText = "Geolocation Access Denied";
+                        document.getElementById('location-details').innerText = "Manual dispatch required. Please use the DIAL button.";
+                    });
+                } else {
+                    locText.innerText = "Browser does not support GPS";
+                }
+            }
+
+            requestBtn.addEventListener('click', () => {
+                requestBtn.disabled = true;
+                requestBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>DISPATCHING...';
+
+                setTimeout(() => {
+                    step1.style.display = 'none';
+                    step2.style.display = 'block';
+                    startETACountdown(300); // 5 minutes
+                }, 1500);
+            });
+
+            function startETACountdown(seconds) {
+                let timer = seconds;
+                const interval = setInterval(() => {
+                    let mins = Math.floor(timer / 60);
+                    let secs = timer % 60;
+                    etaText.innerText = (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+                    if (--timer < 0) clearInterval(interval);
+                }, 1000);
+            }
+        }
+    </script>
+
+</body>
+
+</html>

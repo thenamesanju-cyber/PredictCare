@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5" data-scroll="zoom-in">
+        <div class="glass-container border-0 mb-5 fade-in">
+            <div class="card-header bg-dark text-white border-0 py-3 text-center rounded-top-4">
+                <div class="icon-box mx-auto bg-dark mb-3 mt-2 shadow border border-secondary feature-icon-anim"
+                    style="background: rgba(255,255,255,0.1) !important;">
+                    <i class="fa-solid fa-shield-halved text-warning fs-3" aria-hidden="true"></i>
+                </div>
+                <h4 class="mb-1 fw-bold">Admin Login</h4>
+                <p class="text-white-50 small mb-3">Restricted access. Authorised personnel only.</p>
+            </div>
+            <div class="card-body p-4 p-md-5 pt-4">
+                <form method="POST" id="admin-login-form" novalidate>
+                    <!-- Floating Label: Username -->
+                    <div class="floating-label mb-4">
+                        <input type="text" name="username" id="admin-username"
+                            class="form-control form-control-lg rounded-pill px-4" placeholder=" " required autofocus
+                            autocomplete="username">
+                        <label for="admin-username"><i class="fa-solid fa-user-shield me-1" aria-hidden="true"></i>
+                            Username</label>
+                    </div>
+
+                    <!-- Floating Label: Password -->
+                    <div class="floating-label mb-4">
+                        <input type="password" name="password" id="admin-password"
+                            class="form-control form-control-lg rounded-pill px-4" placeholder=" " required
+                            autocomplete="current-password">
+                        <label for="admin-password"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>
+                            Password</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark btn-lg w-100 rounded-pill fw-bold" id="admin-login-btn">
+                        <i class="fa-solid fa-gauge me-2" aria-hidden="true"></i>Login to Dashboard
+                    </button>
+
+                    <div class="text-center mt-3 text-muted small">
+                        <i class="fa-solid fa-circle-info me-1 text-warning" aria-hidden="true"></i>
+                        Hint: Predictcare / Predictcare@123
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const adminForm = document.getElementById('admin-login-form');
+    if (adminForm) {
+        adminForm.addEventListener('submit', function () {
+            const btn = document.getElementById('admin-login-btn');
+            if (btn) {
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Authenticating...';
+                btn.disabled = true;
+            }
+        });
+    }
+</script>
+{% endblock %}

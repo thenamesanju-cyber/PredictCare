@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    :root {
+        --medical-dark: #064e3b;
+        --medical-cyan: #10b981;
+        --medical-blue: #34d399;
+        --emerald-glow: 0 0 20px rgba(16, 185, 129, 0.4);
+        --panel-bg: rgba(5, 46, 22, 0.95);
+    }
+
+    body {
+        background-color: #030a08;
+        color: #f8fafc;
+        overflow-x: hidden;
+    }
+
+    .anatomy-container {
+        display: flex;
+        height: 85vh;
+        border-radius: 20px;
+        overflow: hidden;
+        background: radial-gradient(circle at center, #064e3b 0%, #020617 100%);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        margin-bottom: 2rem;
+        position: relative;
+    }
+
+    .viewer-section {
+        flex: 1;
+        position: relative;
+        background: #000;
+    }
+
+    #canvas-container {
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+    }
+
+    /* Reliable Loader */
+    .loading-overlay {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        background: #020617; z-index: 1000; transition: opacity 0.8s ease;
+    }
+    .loader-bar-bg { width: 300px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 20px; overflow: hidden; }
+    .loader-bar-fill { width: 0%; height: 100%; background: var(--medical-cyan); transition: width 0.3s ease; }
+    .loader-text { margin-top: 15px; font-family: monospace; color: var(--medical-cyan); font-size: 0.9rem; letter-spacing: 1px; }
+
+    .error-box {
+        display: none; color: #ff4d4d; margin-top: 20px; text-align: center; font-size: 0.9rem;
+    }
+
+    /* Info Panel */
+    .info-panel {
+        width: 380px; background: var(--panel-bg); backdrop-filter: blur(20px);
+        border-left: 1px solid rgba(16, 185, 129, 0.2); padding: 2rem;
+        display: flex; flex-direction: column; overflow-y: auto; z-index: 10;
+    }
+
+    .organ-title { font-size: 2rem; font-weight: 800; line-height: 1.1; margin-bottom: 0.5rem; }
+    .organ-category { color: var(--medical-cyan); text-transform: uppercase; font-size: 0.75rem; font-weight: 700; letter-spacing: 2px; margin-bottom: 1.5rem; }
+
+    .info-group { margin-bottom: 1.5rem; }
+    .info-label { font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 6px; }
+    .info-label i { color: var(--medical-cyan); }
+    .info-text { font-size: 0.95rem; color: #e2e8f0; line-height: 1.5; }
+
+    .badge-capsule { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 4px 10px; border-radius: 50px; font-size: 0.75rem; color: #34d399; margin: 2px; }
+
+    .hover-tooltip {
+        position: fixed; pointer-events: none; background: rgba(0,0,0,0.8);
+        color: white; padding: 8px 12px; border-radius: 4px; font-size: 0.8rem;
+        border: 1px solid var(--medical-cyan); display: none; z-index: 2000;
+    }
+
+    .ui-controls {
+        position: absolute; bottom: 20px; left: 20px; display: flex; gap: 8px; z-index: 100;
+    }
+    .ui-btn {
+        background: rgba(0,0,0,0.6); border: 1px solid rgba(16, 185, 129, 0.4);
+        color: white; border-radius: 8px; padding: 8px 12px; font-size: 0.75rem;
+        cursor: pointer; transition: 0.3s;
+    }
+    .ui-btn:hover { background: var(--medical-dark); border-color: var(--medical-cyan); }
+</style>
+
+<div class="container py-4">
+    <div class="row align-items-center mb-3">
+        <div class="col-8">
+            <h1 class="fw-bold fs-3 mb-0"><i class="fa-solid fa-person-rays me-2 text-success"></i>Interactive Anatomy Viewer</h1>
+            <p class="text-secondary small mb-0">Full human silhouette with primary internal systems.</p>
+        </div>
+        <div class="col-4 text-end">
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill small">3D ENGINE ACTIVE</span>
+        </div>
+    </div>
+
+    <div class="anatomy-container">
+        <div class="viewer-section">
+            <!-- Universal Loader -->
+            <div id="loading-screen" class="loading-overlay">
+                <div class="spinner-border text-success mb-3" role="status"></div>
+                <div class="loader-bar-bg"><div id="loader-bar" class="loader-bar-fill"></div></div>
+                <div id="loader-text" class="loader-text">Initializing clinical renderer (0%)...</div>
+                <div id="error-screen" class="error-box">
+                    <i class="fa-solid fa-triangle-exclamation mb-2 d-block fs-3"></i>
+                    Renderer failed to start. <a href="javascript:location.reload()" style="color:white;text-decoration:underline;">Click to refresh</a>.
+                </div>
+            </div>
+
+            <div id="canvas-container"></div>
+            <div id="hover-tooltip" class="hover-tooltip"></div>
+
+            <div class="ui-controls">
+                <button class="ui-btn" id="btn-front">Front</button>
+                <button class="ui-btn" id="btn-back">Back</button>
+                <button class="ui-btn" id="btn-reset">Reset</button>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div id="info-empty" class="text-center my-auto">
+                <i class="fa-solid fa-dna fs-1 text-success opacity-25 mb-4"></i>
+                <h5 class="fw-bold">Clinical Insight Portal</h5>
+                <p class="text-secondary small">Click any organ in the 3D model to reveal its anatomical function and related clinical data.</p>
+            </div>
+
+            <div id="info-content" style="display: none;">
+                <h1 class="organ-title" id="out-name">Organ</h1>
+                <div class="organ-category" id="out-system">System</div>
+
+                <div class="info-group">
+                    <div class="info-label"><i class="fa-solid fa-microscope"></i> Function</div>
+                    <div class="info-text" id="out-func">...</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label"><i class="fa-solid fa-circle-exclamation"></i> Pathologies</div>
+                    <div class="info-text" id="out-diseases">...</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label"><i class="fa-solid fa-shield-virus"></i> Prevention</div>
+                    <ul class="ps-3 text-secondary small" id="out-prev" style="line-height:1.7;"></ul>
+                </div>
+
+                <button class="btn btn-outline-success w-100 rounded-pill mt-3 py-2 fw-bold" onclick="resetCam()">
+                    <i class="fa-solid fa-arrows-rotate me-2"></i>Reset View
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Load Scripts Slower/More Compatibly -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+
+<script>
+    // Data
+    const ORGAN_DATA = {
+        'Brain': { system: 'Nervous', func: 'Cognitive processing and physical regulation.', diseases: 'Stroke, Alzheimer\'s, Neoplasms.', prev: ['Balanced diet', 'Mental puzzles', 'Quality sleep'] },
+        'Heart': { system: 'Cardiovascular', func: 'Systemic blood circulation.', diseases: 'CAD, Hypertension, Heart Failure.', prev: ['Active lifestyle', 'Low sodium', 'No smoking'] },
+        'Lungs': { system: 'Respiratory', func: 'O2/CO2 gas exchange.', diseases: 'Asthma, COPD, Pneumonia.', prev: ['Clean air', 'Deep breathing', 'Flu shots'] },
+        'Stomach': { system: 'Digestive', func: 'Chemical digestion of food.', diseases: 'Gastritis, Ulcers, GERD.', prev: ['Chew well', 'Stay hydrated', 'Limit spice'] },
+        'Liver': { system: 'Metabolic', func: 'Detoxification and protein synthesis.', diseases: 'Hepatitis, Cirrhosis, Fatty liver.', prev: ['Low alcohol', 'Healthy weight', 'Vaccination'] },
+        'Kidneys': { system: 'Renal', func: 'Blood filtration and osmoregulation.', diseases: 'CKD, Stones, Nephritis.', prev: ['High water intake', 'Limit salt', 'Sugar control'] }
+    };
+
+    let scene, camera, renderer, controls, bodyGroup, interactables = [];
+    const container = document.getElementById('canvas-container');
+
+    function init() {
+        try {
+            updateLoader(20, 'Building Scene...');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020617);
+            
+            const w = container.clientWidth || window.innerWidth * 0.6;
+            const h = container.clientHeight || 600;
+            
+            camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            camera.position.set(0, 2, 8);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+            
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.target.set(0, 1.5, 0);
+            
+            scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+            const light = new THREE.DirectionalLight(0x34d399, 1);
+            light.position.set(5, 10, 7);
+            scene.add(light);
+
+            updateLoader(50, 'Generating Anatomical Mesh...');
+            buildModel();
+            
+            updateLoader(90, 'Finalizing Renderer...');
+            animate();
+            
+            setTimeout(() => {
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => document.getElementById('loading-screen').style.display = 'none', 800);
+            }, 500);
+
+            window.addEventListener('resize', () => {
+                const nw = container.clientWidth;
+                const nh = container.clientHeight;
+                camera.aspect = nw / nh;
+                camera.updateProjectionMatrix();
+                renderer.setSize(nw, nh);
+            });
+
+            // Interaction
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            container.addEventListener('click', (e) => {
+                const rect = container.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                
+                raycaster.setFromCamera(mouse, camera);
+                const hits = raycaster.intersectObjects(interactables);
+                if (hits.length > 0) showInfo(hits[0].object.name);
+            });
+
+        } catch (e) {
+            console.error(e);
+            document.getElementById('error-screen').style.display = 'block';
+            document.getElementById('loader-text').style.display = 'none';
+        }
+    }
+
+    function buildModel() {
+        bodyGroup = new THREE.Group();
+        scene.add(bodyGroup);
+
+        const skinMat = new THREE.MeshPhongMaterial({ color: 0x10b981, transparent: true, opacity: 0.1, wireframe: false });
+        
+        // Silhouette
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.5, 2.5, 32), skinMat);
+        torso.position.y = 1.2;
+        bodyGroup.add(torso);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 32, 32), skinMat);
+        head.position.y = 2.8;
+        bodyGroup.add(head);
+
+        // Organs
+        const organs = [
+            { name: 'Brain', pos: [0, 2.8, 0], size: 0.2, color: 0xff4d4d },
+            { name: 'Heart', pos: [-0.15, 1.8, 0.2], size: 0.15, color: 0xef4444 },
+            { name: 'Lungs', pos: [0.25, 1.8, 0], size: 0.2, color: 0x10b981 },
+            { name: 'Stomach', pos: [0.1, 1.0, 0.2], size: 0.2, color: 0x9333ea },
+            { name: 'Liver', pos: [-0.2, 1.0, 0.1], size: 0.25, color: 0xf59e0b },
+            { name: 'Kidneys', pos: [0, 0.6, -0.2], size: 0.1, color: 0x3b82f6 }
+        ];
+
+        organs.forEach(o => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(o.size, 32, 32), new THREE.MeshPhongMaterial({ color: o.color, emissive: o.color, emissiveIntensity: 0.5 }));
+            m.position.set(...o.pos);
+            m.name = o.name;
+            bodyGroup.add(m);
+            interactables.push(m);
+        });
+    }
+
+    function showInfo(name) {
+        const d = ORGAN_DATA[name];
+        if (!d) return;
+
+        document.getElementById('info-empty').style.display = 'none';
+        document.getElementById('info-content').style.display = 'block';
+        document.getElementById('out-name').textContent = name;
+        document.getElementById('out-system').textContent = d.system + ' System';
+        document.getElementById('out-func').textContent = d.func;
+        document.getElementById('out-diseases').textContent = d.diseases;
+
+        const plist = document.getElementById('out-prev');
+        plist.innerHTML = '';
+        d.prev.forEach(p => {
+            const li = document.createElement('li');
+            li.textContent = p;
+            plist.appendChild(li);
+        });
+
+        // Camera move
+        new TWEEN.Tween(camera.position).to({ x:0, y:2, z:4 }, 1000).easing(TWEEN.Easing.Quadratic.Out).start();
+    }
+
+    function resetCam() {
+        document.getElementById('info-content').style.display = 'none';
+        document.getElementById('info-empty').style.display = 'block';
+        new TWEEN.Tween(camera.position).to({ x:0, y:2, z:8 }, 1000).start();
+    }
+
+    function updateLoader(pct, text) {
+        document.getElementById('loader-bar').style.width = pct + '%';
+        document.getElementById('loader-text').textContent = `${text} (${pct}%)`;
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        TWEEN.update();
+        if (bodyGroup) bodyGroup.rotation.y += 0.005;
+        if (controls) controls.update();
+        renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+    document.getElementById('btn-front').onclick = () => { new TWEEN.Tween(camera.position).to({ x:0, y:2, z:8 }, 800).start(); };
+    document.getElementById('btn-back').onclick = () => { new TWEEN.Tween(camera.position).to({ x:0, y:2, z:-8 }, 800).start(); };
+    document.getElementById('btn-reset').onclick = resetCam;
+</script>
+{% endblock %}

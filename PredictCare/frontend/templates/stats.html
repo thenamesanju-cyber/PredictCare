@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<div class="container">
+    <!-- Page Header -->
+    <div class="row mb-4 fade-in">
+        <div class="col-md-10 mx-auto text-center">
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-chart-line me-2 text-success feature-icon-anim"
+                    aria-hidden="true"></i>Health Data Analytics</h2>
+            <p class="text-secondary">Insights from our AI models and global disease trends.</p>
+            <div class="mt-3">
+                <button id="download-report-btn" class="btn btn-outline-success rounded-pill fw-bold" onclick="downloadHealthReport()">
+                    <i class="fa-solid fa-file-pdf me-2"></i>Download Latest Report (PDF)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+        <!-- Disease Frequency Graph -->
+        <div class="col-lg-7" data-scroll="fade-right">
+            <div class="glass-container border-0 h-100 p-4">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-virus-covid text-danger me-2"
+                        aria-hidden="true"></i>Disease Frequency
+                    Distribution</h5>
+                <div style="height: 350px;">
+                    <canvas id="diseaseChart" aria-label="Bar chart of disease frequency distribution"
+                        role="img"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ML Accuracy Trends -->
+        <div class="col-lg-5" data-scroll="fade-left">
+            <div class="glass-container border-0 h-100 p-4">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-brain text-info me-2" aria-hidden="true"></i>AI Model
+                    Accuracy Growth</h5>
+                <div style="height: 350px;">
+                    <canvas id="accuracyChart" aria-label="Line chart of AI model accuracy growth" role="img"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Stats Cards — with animated count-up -->
+        <div class="col-md-4" data-scroll="fade-up">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-success">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Total Diagnoses</h6>
+                <h2 class="fw-bold text-success count-up" id="total-diag" data-count="0" aria-live="polite">--</h2>
+                <div class="text-success small"><i class="fa-solid fa-caret-up me-1" aria-hidden="true"></i> <span
+                        id="diag-growth">12%</span> active</div>
+            </div>
+        </div>
+        <div class="col-md-4" data-scroll="fade-up" style="--scroll-delay: 0.1s;">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-info">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Avg. Confidence</h6>
+                <h2 class="fw-bold text-info count-up" id="avg-conf" data-count="0" aria-live="polite">--%</h2>
+                <div class="text-info small">Based on latest reports</div>
+            </div>
+        </div>
+        <div class="col-md-4" data-scroll="fade-up" style="--scroll-delay: 0.2s;">
+            <div class="glass-container border-0 p-4 text-center border-start border-4 border-warning">
+                <h6 class="text-uppercase small fw-bold text-secondary mb-2">Active Users</h6>
+                <h2 class="fw-bold text-warning count-up" id="active-users" data-count="0" aria-live="polite">--</h2>
+                <div class="text-warning small"><i class="fa-solid fa-circle me-1 small" aria-hidden="true"></i> Global
+                    Network</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/stats-data')
+            .then(res => res.json())
+            .then(data => {
+                // Animate the stat numbers via data-count attribute
+                const diagEl = document.getElementById('total-diag');
+                const confEl = document.getElementById('avg-conf');
+                const usersEl = document.getElementById('active-users');
+
+                const totalDiag = data.total_diagnoses || 0;
+                const avgConf = data.avg_confidence || 0;
+                const activeUsers = data.active_users || 0;
+
+                // Set data-count so animations.js counter picks them up
+                diagEl.setAttribute('data-count', totalDiag);
+                confEl.setAttribute('data-count', avgConf);
+                usersEl.setAttribute('data-count', activeUsers);
+
+                // Trigger the count-up manually since data loads async
+                animateCounter(diagEl, totalDiag);
+                animateCounter(confEl, avgConf, '%');
+                animateCounter(usersEl, activeUsers);
+
+                // ── Disease Chart ──────────────────────────────────
+                const ctx1 = document.getElementById('diseaseChart').getContext('2d');
+                new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: data.diseases.labels,
+                        datasets: [{
+                            label: 'Reported Cases',
+                            data: data.diseases.values,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: '#10b981',
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 1000, easing: 'easeOutQuart' },
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+                // ── Accuracy Chart ─────────────────────────────────
+                const ctx2 = document.getElementById('accuracyChart').getContext('2d');
+                new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: data.accuracy.labels,
+                        datasets: [{
+                            label: 'Model Accuracy',
+                            data: data.accuracy.values,
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#0ea5e9',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 1200, easing: 'easeOutQuart' },
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { min: 80, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            })
+            .catch(() => {
+                // Silently handle fetch errors
+            });
+    });
+
+    /** Animate a numeric counter from 0 → target */
+    function animateCounter(el, target, suffix = '') {
+        const duration = 1400;
+        const start = performance.now();
+        function step(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.floor(eased * target).toLocaleString() + suffix;
+            if (progress < 1) requestAnimationFrame(step);
+            else el.textContent = target.toLocaleString() + suffix;
+        }
+        requestAnimationFrame(step);
+    }
+
+    // Native PDF Export using jsPDF and AutoTable
+    function downloadHealthReport() {
+        const btn = document.getElementById('download-report-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Generating...';
+        btn.disabled = true;
+
+        fetch('/api/all-reports')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.reports.length > 0) {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF('landscape'); // Landscape for tables
+
+                    // Title
+                    doc.setFontSize(22);
+                    doc.setTextColor(16, 185, 129); // Success Green
+                    doc.text("PredictCare AI Health Reports", 14, 20);
+
+                    doc.setFontSize(10);
+                    doc.setTextColor(100);
+                    doc.text("Generated on: " + new Date().toLocaleDateString(), 14, 28);
+                    
+                    // Table Setup
+                    const tableColumn = ["Date", "Patient Name", "Symptoms", "Disease", "Confidence", "Medicines"];
+                    const tableRows = [];
+
+                    data.reports.forEach(report => {
+                        const reportData = [
+                            report.date,
+                            report.user_name,
+                            report.symptoms,
+                            report.predicted_disease,
+                            report.confidence + '%',
+                            report.suggested_medicines
+                        ];
+                        tableRows.push(reportData);
+                    });
+
+                    // Render Table
+                    doc.autoTable({
+                        head: [tableColumn],
+                        body: tableRows,
+                        startY: 35,
+                        styles: { fontSize: 9, cellPadding: 3 },
+                        headStyles: { fillColor: [16, 185, 129] },
+                        alternateRowStyles: { fillColor: [243, 244, 246] },
+                        margin: { top: 10 }
+                    });
+
+                    doc.save('predictcare_all_reports.pdf');
+
+                    btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Downloaded!';
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }, 3000);
+
+                } else {
+                    alert(data.message || 'No reports found to download.');
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('An error occurred. Please try again.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+    }
+</script>
+{% endblock %}
